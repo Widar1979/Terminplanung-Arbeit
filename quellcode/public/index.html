@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt-Plantafel</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230a0d14'/><rect x='5' y='8' width='16' height='5' rx='2' fill='%233b82f6'/><rect x='10' y='15' width='17' height='5' rx='2' fill='%2322c55e'/><rect x='7' y='22' width='9' height='5' rx='2' fill='%23fb923c'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <h1>Projekt-Plantafel</h1>
+  <div class="grp" id="zoom">
+    <button class="btn" data-zoom="tag" title="Taste 1">Tage</button><button class="btn" data-zoom="woche" title="Taste 2">Wochen</button><button class="btn" data-zoom="monat" title="Taste 3">Monate</button>
+  </div>
+  <button class="btn" id="prev" title="Pfeil links">◀</button><button class="btn" id="today" title="Taste H">Heute</button><button class="btn" id="next" title="Pfeil rechts">▶</button>
+  <input id="search" type="search" placeholder="Suchen …" title="Suchen (Taste /)" autocomplete="off">
+  <details class="dd" id="filter"><summary class="btn">Filter ▾</summary><div class="ddbox" id="filterbox"></div></details>
+  <div class="sp"></div>
+  <div class="kpis" id="kpis"></div>
+  <span id="live" class="live off" title="Verbindung zum Server: getrennt">●</span>
+  <button class="btn savebtn" id="saveBtn" hidden title="Speichern (Strg+S)"><span class="sdot"></span>Speichern</button>
+  <button class="btn ico" id="lock" title="Bearbeitung sperren/entsperren (L)">🔓</button>
+  <button class="btn ico" id="wall" title="Wandmodus: Vollbild + große Schrift (F)">⛶</button>
+  <button class="btn ico" id="settings" title="Einstellungen">⚙</button>
+  <button class="btn ico" id="help" title="Hilfe & Tastenkürzel (?)">?</button>
+  <button class="btn pri" id="newP" title="Taste N">＋ Projekt</button>
+  <button class="btn svcb" id="newS" title="Neuer Außeneinsatz (Taste E)">＋ Einsatz</button>
+  <button class="btn absb" id="newA" title="Taste U">＋ Urlaub</button>
+</header>
+
+<div id="board"><div id="canvas"></div></div>
+
+<footer>
+  <span class="lg"><i class="lg-p"></i>Projekt (Füllung = Fortschritt)</span>
+  <span class="lg"><i class="lg-s"></i>Einsatz</span>
+  <span class="lg"><i class="lg-h"></i>dringend</span>
+  <span class="lg"><i class="lg-a"></i>Urlaub</span>
+  <span class="lg"><i class="lg-k"></i>Techniker abwesend</span>
+  <span class="lg"><i class="lg-m"></i>Meilenstein</span>
+  <span class="lg"><i class="lg-t"></i>Heute</span>
+  <span class="lg"><i class="lg-f"></i>Wochenende</span>
+  <span class="lg"><b class="lg-hb">1</b>Feiertag</span>
+  <span class="lg"><b class="lg-hr">6</b>Feiertag regional</span>
+  <span class="sp"></span>
+  <span id="hint">Ziehen = verschieben · Rand ziehen = Laufzeit ändern · Klick = bearbeiten · Strg+Z = rückgängig</span>
+</footer>
+
+<div id="lokalWarn" class="offline" hidden></div>
+<div id="offline" class="offline" hidden>⚠ Keine Verbindung zum Plantafel-Server – Änderungen sind gerade nicht möglich.<br><small>Die Verbindung wird automatisch wiederhergestellt. Bleibt diese Meldung länger stehen: „Plantafel neu starten“ ausführen.</small></div>
+<div id="tip" class="tip"></div>
+<div id="dragInfo" class="draginfo"></div>
+<div id="toast" class="toast"></div>
+
+<!-- Projekt-Dialog -->
+<dialog id="dlgP">
+  <form id="formP">
+    <h2 id="dlgPTitle">Projekt</h2>
+    <div class="fg">
+      <label>Projektnummer<input name="nr" required maxlength="30"></label>
+      <label class="w2">Projektname<input name="name" required maxlength="120"></label>
+      <label>Kunde<input name="kunde" maxlength="120"></label>
+      <label class="w2">Ort / Adresse<input name="ort" maxlength="200"></label>
+      <label>Projektleitung<input name="pl" maxlength="80" list="dlPeople"></label>
+      <label>Start<input name="start" type="date" required></label>
+      <label>Ende<input name="end" type="date" required></label>
+      <label>Status<select name="status"><option>geplant</option><option>läuft</option><option>kritisch</option><option>abgeschlossen</option></select></label>
+      <label class="w2">Fortschritt: <b id="progVal">0 %</b><input name="progress" type="range" min="0" max="100" step="5"></label>
+      <label class="w3">Team (mit Komma trennen)<input name="team" maxlength="600" placeholder="z. B. T. Becker, L. Hoffmann"></label>
+      <div class="w3"><span class="lbl">Farbe</span><div id="swatches" class="swatches"></div></div>
+      <div class="w3"><span class="lbl">Meilensteine</span><div id="msList"></div><button type="button" class="btn sm" id="msAdd">＋ Meilenstein</button></div>
+      <label class="w3">Hinweis<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <div class="err" id="errP"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delP">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" value="cancel" data-close>Abbrechen</button>
+      <button type="button" class="btn pri" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Außeneinsatz-Dialog -->
+<dialog id="dlgS">
+  <form id="formS">
+    <h2 id="dlgSTitle">Außeneinsatz</h2>
+    <div class="fg">
+      <label>Art<input name="art" list="dlArt" maxlength="80" required></label>
+      <label>Kunde<input name="kunde" maxlength="120" required></label>
+      <label>Adresse<input name="ort" maxlength="200"></label>
+      <label>Techniker<input name="tech" list="dlTech" maxlength="80" required></label>
+      <label>Datum<input name="date" type="date" required></label>
+      <label>Dauer (Tage)<input name="days" type="number" min="1" max="60" required></label>
+      <label>Priorität<select name="prio"><option value="normal">normal</option><option value="hoch">hoch</option></select></label>
+      <label class="w2">Gehört zu Projekt (optional)<select name="projekt" id="selProj"></select></label>
+      <label class="w3">Bemerkung<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <div class="holhint" id="holHintS"></div>
+    <div class="err" id="errS"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delS">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-close>Abbrechen</button>
+      <button type="button" class="btn svcb" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Urlaub / Abwesenheit -->
+<dialog id="dlgA">
+  <form id="formA">
+    <h2 id="dlgATitle">Urlaub eintragen</h2>
+    <div class="fg">
+      <label>Mitarbeiter<input name="person" list="dlEmp" maxlength="80" required></label>
+      <label>Art<select name="art"><option>Urlaub</option><option>Überstundenabbau</option><option>Schulung</option><option>Sonstige Abwesenheit</option></select></label>
+      <div><span class="lbl">Dauer</span><b id="absDays" class="absdays">–</b></div>
+      <label>Von<input name="start" type="date" required></label>
+      <label>Bis (einschließlich)<input name="end" type="date" required></label>
+      <div></div>
+      <label class="w3">Bemerkung (optional – erscheint auf der Tafel, keine Gesundheitsdaten eintragen)<input name="note" maxlength="500"></label>
+    </div>
+    <div class="holhint" id="absHint"></div>
+    <div class="err" id="errA"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delA">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-close>Abbrechen</button>
+      <button type="button" class="btn absb" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Rückfrage -->
+<dialog id="dlgAsk" class="ask">
+  <h2 id="askTitle"></h2>
+  <div id="askText" class="asktext"></div>
+  <div class="actions" id="askBtns"></div>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="dlgSet">
+  <form id="formSet">
+    <h2>Einstellungen</h2>
+    <div class="fg">
+      <label class="w2" style="grid-column:1/span 1">Servicetechniker (einer pro Zeile, Reihenfolge = Anzeige)<textarea name="techs" rows="7"></textarea></label>
+      <label class="w2">Mitarbeiter für die Urlaubsplanung (einer pro Zeile, Reihenfolge = Anzeige)<textarea name="employees" rows="7"></textarea></label>
+      <label>Nach Inaktivität zurück zu „Heute“ (Minuten, 0 = aus)<input name="idle" type="number" min="0" max="240"></label>
+      <label>Sperre beim Start dieses Bildschirms<select name="lockStart"><option value="0">entsperrt</option><option value="1">gesperrt</option></select></label>
+      <div id="serverExport"><span class="lbl">Daten</span><a class="btn sm" href="/api/data" download="plantafel-export.json">Export (JSON)</a></div>
+      <div class="w3" id="lokalSet" hidden></div>
+    </div>
+    <p class="mut">Techniker- und Mitarbeiterliste gelten für alle Bildschirme. Inaktivität und Sperre gelten nur für diesen Bildschirm/Browser.</p>
+    <div class="actions"><span class="sp"></span><button type="button" class="btn" data-close>Abbrechen</button><button type="button" class="btn pri" data-save>Speichern</button></div>
+  </form>
+</dialog>
+
+<!-- Hilfe -->
+<dialog id="dlgHelp">
+  <h2>Bedienung</h2>
+  <div class="help">
+    <div><h3>Maus / Touch</h3>
+      <p><b>Überfahren</b> (Touch: einmal tippen) – Details anzeigen</p>
+      <p><b>Klick</b> (Touch: zweimal tippen) – Projekt/Einsatz bearbeiten</p>
+      <p><b>Balken ziehen</b> – verschieben (Einsätze auch auf anderen Techniker)</p>
+      <p><b>Linken/rechten Rand ziehen</b> – Beginn/Ende bzw. Dauer ändern</p>
+      <p><b>Klick in freie Techniker-Zeile</b> – neuer Einsatz an diesem Tag</p>
+      <p><b>Klick in freie Urlaubs-Zeile</b> – Urlaub ab diesem Tag eintragen</p>
+      <p><b>Klick auf Bereichsüberschrift</b> – Bereich ein-/ausklappen</p>
+      <p><b>Strg + Mausrad</b> – Zoom · <b>Mausrad</b> – hoch/runter · <b>Shift + Mausrad</b> – vor/zurück</p>
+    </div>
+    <div><h3>Tastatur</h3>
+      <p><kbd>←</kbd> <kbd>→</kbd> eine Woche (mit <kbd>Shift</kbd> ein Monat)</p>
+      <p><kbd>H</kbd> Heute · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Tage / Wochen / Monate</p>
+      <p><kbd>N</kbd> neues Projekt · <kbd>E</kbd> neuer Außeneinsatz · <kbd>U</kbd> Urlaub</p>
+      <p><kbd>/</kbd> Suche · <kbd>L</kbd> Sperre an/aus · <kbd>F</kbd> Wandmodus</p>
+      <p><kbd>Strg</kbd>+<kbd>Z</kbd> letzte Änderung rückgängig · <kbd>Esc</kbd> schließen</p>
+    </div>
+  </div>
+  <p class="mut">🔒 Gesperrt: Nichts lässt sich versehentlich verschieben – sinnvoll für den Wandbildschirm mit Touch.</p>
+  <div class="actions"><span class="sp"></span><button class="btn pri" data-close>OK</button></div>
+</dialog>
+
+<datalist id="dlTech"></datalist>
+<datalist id="dlPeople"></datalist>
+<datalist id="dlEmp"></datalist>
+<datalist id="dlArt"><option>Wartung</option><option>Störungsbehebung</option><option>Prüfung DGUV V3</option><option>Inbetriebnahme</option><option>Notdienst</option><option>Reparatur</option><option>Beratung vor Ort</option></datalist>
+
+<script src="app.js"></script>
+</body>
+</html>

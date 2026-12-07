@@ -1,0 +1,10 @@
+{
+  "name": "projekt-plantafel",
+  "version": "1.0.0",
+  "description": "Digitale Projekt-Plantafel (Zeitstrahl) mit Außeneinsätzen – Wandanzeige und Bearbeitung im Browser",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "private": true
+}

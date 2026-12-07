@@ -1,0 +1,20 @@
+﻿# =====================================================================
+#  Einstellungen der Projekt-Plantafel
+#  Nach einer Aenderung: "Plantafel neu starten" ausfuehren.
+# =====================================================================
+
+# Port, unter dem die Plantafel im Netz erreichbar ist (Standard 8080).
+# Ist er belegt, weicht die Plantafel automatisch auf einen freien Port aus.
+PORT=8080
+
+# Vollbild-Anzeige auf diesem PC starten und ueberwachen?   ja / nein
+# (ja = Wandbildschirm-PC; die Anzeige wird bei Absturz/Haengen automatisch neu gestartet)
+WANDANZEIGE=ja
+
+# Auf welchem Monitor soll die Wandanzeige erscheinen?
+# leer = Hauptmonitor. Beispiele: 1920,0 = Monitor rechts daneben, -1920,0 = links daneben
+MONITOR_POSITION=
+
+# Nur ausfuellen, wenn der Plantafel-SERVER auf einem ANDEREN PC laeuft
+# (dieser PC zeigt dann nur an), z. B.  SERVER=192.168.1.50:8080
+SERVER=

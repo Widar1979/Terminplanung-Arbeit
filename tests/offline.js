@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const {spawn}=require('child_process');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1920,height:1080}});
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8080');await p.waitForSelector('.bar');
+process.kill(JSON.parse(fs.readFileSync('/tmp/claude-0/-home-user/76faad95-6908-53a1-81d1-5f719087eaef/scratchpad/off/server.lock','utf8')).pid);
+await p.waitForTimeout(13000);
+console.log('Server weg -> Hinweis sichtbar:',await p.isVisible('#offline'));await p.screenshot({path:'/tmp/claude-0/-home-user/76faad95-6908-53a1-81d1-5f719087eaef/scratchpad/offline.png'});
+const s=spawn('node',['server.js'],{env:{...process.env,DATA_DIR:'/tmp/claude-0/-home-user/76faad95-6908-53a1-81d1-5f719087eaef/scratchpad/off',PORT:'8080'},detached:true,stdio:'ignore'});s.unref();
+await p.waitForTimeout(8000);console.log('Server wieder da -> Hinweis weg:',!(await p.isVisible('#offline')),' Balken:',await p.locator('.bar').count());
+console.log('errors',errs);await b.close();})();

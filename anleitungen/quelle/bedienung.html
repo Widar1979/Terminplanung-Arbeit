@@ -1,0 +1,175 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Projekt-Plantafel – Bedienungsanleitung</title></head><body>
+<h1>Projekt-Plantafel</h1>
+<p class="sub">Bedienungsanleitung für alle Mitarbeiter</p>
+
+<p>Die Plantafel zeigt auf einen Blick, <b>welche Projekte wann laufen</b>, <b>welche Außeneinsätze (Service-Termine)</b> geplant sind und <b>wer im Urlaub oder abwesend ist</b>. Sie hängt als großer Bildschirm an der Wand und kann zusätzlich an jedem Arbeitsplatz im Browser geöffnet werden. Änderungen sind sofort auf allen Bildschirmen sichtbar.</p>
+
+<div class="fill">Adresse der Plantafel: <b>&nbsp;</b><br><span style="font-size:9.5pt;color:#64748b">(z.&nbsp;B. <code>http://192.168.1.50:8080</code> – wird von der Geschäftsleitung mitgeteilt)</span></div>
+
+<ol class="toc">
+<li>Plantafel öffnen</li><li>Aufbau der Tafel</li><li>Ansicht &amp; Navigation</li><li>Details anzeigen</li><li>Projekte</li><li>Außeneinsätze</li><li>Urlaub &amp; Abwesenheiten</li><li>Verschieben &amp; Dauer ändern</li><li>Rückgängig machen</li><li>Feiertage</li><li>Wandbildschirm</li><li>Tastenkürzel</li><li>Häufige Fragen</li>
+</ol>
+
+<h2>1. Plantafel öffnen</h2>
+<ol>
+<li>Einen Browser öffnen (Microsoft Edge, Google Chrome oder Firefox).</li>
+<li>Die oben eingetragene Adresse in die Adresszeile eingeben und <kbd>Enter</kbd> drücken.</li>
+<li>Am besten als <b>Lesezeichen/Favorit</b> speichern (<kbd>Strg</kbd>+<kbd>D</kbd>).</li>
+</ol>
+<p>Es muss nichts installiert werden und es gibt keine Anmeldung. Der grüne Punkt <span style="color:#16a34a">●</span> oben rechts zeigt, dass die Verbindung steht – ist er <span style="color:#dc2626">rot</span>, ist der Plantafel-Server gerade nicht erreichbar.</p>
+
+<h2>2. Aufbau der Tafel</h2>
+<figure><img src="img/uebersicht.png"><figcaption>Gesamtansicht der Plantafel</figcaption></figure>
+<table>
+<tr><th style="width:28%">Bereich</th><th>Bedeutung</th></tr>
+<tr><td><b>Kopfzeile</b></td><td>Ansicht (Tage/Wochen/Monate), Navigation, Suche, Filter, Kennzahlen, Schaltflächen zum Anlegen.</td></tr>
+<tr><td><b>Zeitachse</b></td><td>Monat, Kalenderwoche (KW) und Tage. Die <b>gelbe Linie</b> und das gelbe Feld markieren <b>heute</b>.</td></tr>
+<tr><td><b>Projekte</b></td><td>Eine Zeile pro Projekt. Links stehen Projektnummer, Name, Kunde, Projektleitung und Status; rechts der farbige Balken über die Laufzeit. Die kräftige Füllung zeigt den Fortschritt, weiße Rauten ◆ sind <b>Meilensteine</b>.</td></tr>
+<tr><td><b>Außeneinsätze</b> (orange)</td><td>Eine Zeile pro Servicetechniker, jeder Einsatz als orange gestreiftes Feld mit Werkzeug-Symbol. Rot umrandet = dringend.</td></tr>
+<tr><td><b>Urlaub / Abwesenheiten</b> (blau)</td><td>Eine Zeile pro Mitarbeiter, Urlaub als blau gestricheltes Feld mit Sonnen-Symbol.</td></tr>
+<tr><td><b>Fußzeile</b></td><td>Farblegende und Bedienhinweise.</td></tr>
+</table>
+<p>Die Bereichsüberschriften (<b>▾ Projekte</b>, <b>▾ Außeneinsätze</b>, <b>▾ Urlaub</b>) lassen sich per Klick <b>ein- und ausklappen</b>.</p>
+
+<h3>Farben und Symbole</h3>
+<table>
+<tr><th style="width:34%">Darstellung</th><th>Bedeutung</th></tr>
+<tr><td><span class="sw" style="background:#3b82f6"></span> Farbiger Balken</td><td>Projekt (jedes Projekt hat seine eigene Farbe)</td></tr>
+<tr><td>◆ weiße Raute</td><td>Meilenstein (z.&nbsp;B. Abnahme, Übergabe)</td></tr>
+<tr><td><span class="sw" style="background:repeating-linear-gradient(135deg,#7c2d12,#7c2d12 3px,#9a3412 3px,#9a3412 6px);border:1px solid #fb923c"></span> Orange gestreift</td><td>Außeneinsatz</td></tr>
+<tr><td><span class="sw" style="background:#7c2d12;border:2px solid #f87171"></span> Rot umrandet</td><td>Außeneinsatz mit hoher Priorität</td></tr>
+<tr><td><span class="sw" style="background:#7c2d12;outline:2px dashed #38bdf8;outline-offset:1px"></span> Blau gestrichelt umrandet</td><td><b>Achtung:</b> Der Techniker ist an diesem Tag im Urlaub/abwesend</td></tr>
+<tr><td><span class="sw" style="background:#e0f2fe;border:2px dashed #38bdf8"></span> Blau gestrichelt</td><td>Urlaub / Abwesenheit</td></tr>
+<tr><td>Kleiner Punkt am Einsatz</td><td>Einsatz fällt auf einen Feiertag (rot = bundesweit, lila = regional)</td></tr>
+<tr><td><span style="color:#e11d48;text-decoration:underline">1</span> rot unterstrichenes Datum</td><td>Bundesweiter Feiertag</td></tr>
+<tr><td><span style="color:#9333ea;text-decoration:underline dotted">6</span> lila gepunktetes Datum</td><td>Regionaler Feiertag (nur in einzelnen Bundesländern)</td></tr>
+<tr><td>⚠ überfällig</td><td>Projekt-Ende ist überschritten, Projekt aber nicht abgeschlossen</td></tr>
+</table>
+
+<h2 class="pb">3. Ansicht &amp; Navigation</h2>
+<figure><img src="img/kopfzeile.png"><figcaption>Kopfzeile</figcaption></figure>
+<ul>
+<li><b>Tage / Wochen / Monate</b> – wie fein die Zeitachse ist. „Monate“ eignet sich für die Jahresplanung.</li>
+<li><b>◀ ▶</b> – eine Woche (bzw. einen Monat/ein Quartal) zurück oder vor. <b>Heute</b> springt zurück zum aktuellen Tag.</li>
+<li><b>Mausrad</b> scrollt nach oben/unten, <b>Umschalt + Mausrad</b> nach links/rechts, <b>Strg + Mausrad</b> zoomt.</li>
+<li><b>Suchen</b> – filtert nach Projektnummer, Name, Kunde, Ort, Mitarbeiter usw.</li>
+<li><b>Filter</b> – blendet Projekte nach Status ein/aus. Abgeschlossene Projekte sind standardmäßig ausgeblendet.</li>
+<li><b>Kennzahlen</b> – Anzahl laufender, kritischer und geplanter Projekte, Einsätze der aktuellen Woche und wie viele Mitarbeiter heute abwesend sind.</li>
+</ul>
+<div class="two">
+<figure><img src="img/wochen.png"><figcaption>Wochenansicht</figcaption></figure>
+<figure><img src="img/monate.png"><figcaption>Monatsansicht</figcaption></figure>
+</div>
+
+<h2>4. Details anzeigen</h2>
+<p><b>Mit der Maus</b> über ein Projekt, einen Einsatz, einen Urlaub oder ein Feiertagsdatum fahren – es erscheint ein Info-Fenster mit allen Angaben. <b>Am Touchscreen</b> einmal antippen.</p>
+<div class="two">
+<figure><img src="img/tooltip-projekt.png"><figcaption>Projekt-Details</figcaption></figure>
+<figure><img src="img/tooltip-einsatz.png"><figcaption>Einsatz-Details mit Hinweis „Techniker abwesend“</figcaption></figure>
+</div>
+
+<h2 class="pb">5. Projekte</h2>
+<h3>Neues Projekt anlegen</h3>
+<ol>
+<li>Oben rechts auf <b>＋ Projekt</b> klicken (oder Taste <kbd>N</kbd>).</li>
+<li>Felder ausfüllen – die Projektnummer wird automatisch vorgeschlagen.</li>
+<li><b>Speichern</b>.</li>
+</ol>
+<figure><img src="img/dialog-projekt.png" style="max-width:70%"><figcaption>Projekt-Dialog</figcaption></figure>
+<table>
+<tr><th style="width:26%">Feld</th><th>Hinweis</th></tr>
+<tr><td>Start / Ende</td><td>Laufzeit des Projekts (kann später auch per Ziehen geändert werden).</td></tr>
+<tr><td>Status</td><td><b>geplant</b>, <b>läuft</b>, <b>kritisch</b> (z.&nbsp;B. Verzug) oder <b>abgeschlossen</b> (wird dann ausgeblendet).</td></tr>
+<tr><td>Fortschritt</td><td>Schieberegler in 5-%-Schritten – erscheint als kräftige Füllung im Balken.</td></tr>
+<tr><td>Team</td><td>Namen mit Komma trennen. Ist jemand aus dem Team im Projektzeitraum im Urlaub, steht das im Info-Fenster.</td></tr>
+<tr><td>Farbe</td><td>Farbe des Balkens. Eigene Farbe über das letzte Feld.</td></tr>
+<tr><td>Meilensteine</td><td>Wichtige Termine mit Datum und Bezeichnung – erscheinen als weiße Rauten ◆.</td></tr>
+</table>
+<h3>Projekt bearbeiten oder löschen</h3>
+<p>Auf den Projektbalken oder die Projektzeile links <b>klicken</b> (Touch: zweimal antippen). Im Dialog ändern und speichern – oder unten links <b>Löschen</b>.</p>
+
+<h2>6. Außeneinsätze</h2>
+<h3>Neuen Einsatz anlegen</h3>
+<ul>
+<li><b>Schnell:</b> In der Zeile des Technikers auf den gewünschten <b>Tag klicken</b> – Techniker und Datum sind dann schon eingetragen.</li>
+<li>Oder oben auf <b>＋ Einsatz</b> klicken (Taste <kbd>E</kbd>).</li>
+</ul>
+<figure><img src="img/dialog-einsatz.png" style="max-width:70%"><figcaption>Einsatz-Dialog</figcaption></figure>
+<ul>
+<li><b>Art</b> – aus der Liste wählen (Wartung, Störungsbehebung, Prüfung DGUV V3 …) oder frei eingeben.</li>
+<li><b>Dauer</b> – in ganzen Tagen.</li>
+<li><b>Priorität „hoch“</b> – der Einsatz wird rot umrandet.</li>
+<li><b>Gehört zu Projekt</b> – optional; der Einsatz bekommt dann einen Farbstreifen in der Projektfarbe, Kunde und Adresse werden übernommen.</li>
+<li>Fällt der Einsatz auf einen <b>Feiertag</b>, erscheint im Dialog ein Hinweis.</li>
+</ul>
+<p>Die Einsatznummer (S-…) wird automatisch vergeben.</p>
+
+<h2 class="pb">7. Urlaub &amp; Abwesenheiten</h2>
+<figure><img src="img/urlaub.png"><figcaption>Bereich „Urlaub / Abwesenheiten“</figcaption></figure>
+<h3>Urlaub eintragen</h3>
+<ul>
+<li><b>Schnell:</b> In der eigenen Zeile auf den <b>ersten Urlaubstag klicken</b> – „Bis“ wird automatisch auf den Freitag dieser Woche gesetzt.</li>
+<li>Oder oben auf <b>＋ Urlaub</b> klicken (Taste <kbd>U</kbd>) und den Mitarbeiter auswählen.</li>
+</ul>
+<figure><img src="img/dialog-urlaub.png" style="max-width:70%"><figcaption>Urlaubs-Dialog mit Warnhinweisen</figcaption></figure>
+<ul>
+<li><b>Art:</b> Urlaub, Überstundenabbau, Schulung oder Sonstige Abwesenheit.</li>
+<li>Die <b>Arbeitstage</b> werden automatisch berechnet (Mo–Fr ohne bundesweite Feiertage).</li>
+<li>Der Dialog <b>warnt</b>, wenn der Mitarbeiter im Zeitraum einen Außeneinsatz hat oder sich der Eintrag mit einem anderen überschneidet.</li>
+<li>Links in der Zeile steht, wie viele Urlaubstage im laufenden Jahr eingetragen sind; „heute abwesend“ wird hervorgehoben.</li>
+</ul>
+<div class="box warn"><b>Datenschutz:</b> Die Tafel ist für alle sichtbar. Bitte <b>keine Krankmeldungen oder Gründe</b> eintragen – im Zweifel „Sonstige Abwesenheit“ ohne Bemerkung verwenden.</div>
+
+<h2>8. Verschieben &amp; Dauer ändern</h2>
+<figure><img src="img/ziehen.png"><figcaption>Beim Ziehen zeigt ein gelbes Feld die neuen Daten an</figcaption></figure>
+<ul>
+<li><b>Verschieben:</b> Balken/Feld mit gedrückter Maustaste (oder dem Finger) nach links oder rechts ziehen.</li>
+<li><b>Dauer ändern:</b> Den <b>linken oder rechten Rand</b> ziehen.</li>
+<li><b>Anderer Techniker / Mitarbeiter:</b> Einsatz bzw. Urlaub in eine andere Zeile ziehen.</li>
+<li>Während des Ziehens zeigt das gelbe Feld Datum, Dauer sowie Warnungen (Feiertag, Techniker abwesend).</li>
+<li>Am Bildrand scrollt die Tafel beim Ziehen automatisch weiter.</li>
+</ul>
+
+<h2>9. Rückgängig machen</h2>
+<p>Nach jeder Änderung erscheint unten eine Meldung mit der Schaltfläche <b>↶ Rückgängig</b>. Alternativ <kbd>Strg</kbd>+<kbd>Z</kbd> – mehrfach drücken macht mehrere Schritte rückgängig (nur die eigenen Änderungen an diesem Bildschirm).</p>
+
+<h2>10. Feiertage</h2>
+<p>Alle gesetzlichen Feiertage in Deutschland werden automatisch angezeigt – bundesweite <span style="color:#e11d48">rot</span>, regionale <span style="color:#9333ea">lila</span>. Mit der Maus über das Datum fahren zeigt den Namen und bei regionalen Feiertagen die Bundesländer, in denen er gilt.</p>
+<figure><img src="img/tooltip-feiertag.png" style="max-width:62%"></figure>
+
+<h2 class="pb">11. Wandbildschirm</h2>
+<figure><img src="img/wandmodus.png"><figcaption>Wandmodus (große Schrift) mit gesperrter Bearbeitung</figcaption></figure>
+<ul>
+<li><b>⛶ Wandmodus</b> (Taste <kbd>F</kbd>) – Vollbild mit größerer Schrift.</li>
+<li><b>🔒 Sperre</b> (Taste <kbd>L</kbd>) – verhindert versehentliches Verschieben. Im gesperrten Zustand zeigt ein Klick/Antippen nur Details. Zum Bearbeiten auf <b>🔒</b> tippen; danach bitte wieder sperren.</li>
+<li>Bleibt der Wandbildschirm einige Minuten unbenutzt, springt er automatisch zurück auf „heute“.</li>
+</ul>
+
+<h2>12. Tastenkürzel</h2>
+<table>
+<tr><th style="width:30%">Taste</th><th>Funktion</th></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>Eine Woche zurück/vor (mit <kbd>Umschalt</kbd>: größere Schritte)</td></tr>
+<tr><td><kbd>H</kbd></td><td>Heute</td></tr>
+<tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td><td>Ansicht Tage / Wochen / Monate</td></tr>
+<tr><td><kbd>N</kbd> / <kbd>E</kbd> / <kbd>U</kbd></td><td>Neues Projekt / neuer Außeneinsatz / Urlaub eintragen</td></tr>
+<tr><td><kbd>/</kbd></td><td>Suche</td></tr>
+<tr><td><kbd>Strg</kbd>+<kbd>Z</kbd></td><td>Letzte Änderung rückgängig</td></tr>
+<tr><td><kbd>L</kbd></td><td>Bearbeitung sperren/entsperren</td></tr>
+<tr><td><kbd>F</kbd></td><td>Wandmodus an/aus</td></tr>
+<tr><td><kbd>?</kbd></td><td>Hilfe</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Dialog/Info-Fenster schließen</td></tr>
+</table>
+
+<h2>13. Häufige Fragen</h2>
+<p><b>Die Tafel reagiert nicht oder zeigt einen roten Hinweis „Keine Verbindung“.</b><br>Die Verbindung wird normalerweise automatisch wiederhergestellt (der Server wird bei Problemen selbstständig neu gestartet). Bleibt der Hinweis länger als eine Minute stehen: auf dem Wand-PC das Desktop-Symbol <b>„Plantafel neu starten“</b> doppelklicken. Es gehen dabei keine Daten verloren.</p>
+<figure><img src="img/offline.png" style="max-width:80%"></figure>
+<p><b>Ich sehe meine Änderung auf dem Wandbildschirm nicht.</b><br>Normalerweise erscheint sie innerhalb von 1–2 Sekunden. Ist der Punkt oben rechts rot, besteht keine Verbindung (siehe oben).</p>
+<p><b>Beim Speichern erscheint „Speichern fehlgeschlagen“.</b><br>Die Änderung wurde dann bewusst <b>nicht</b> übernommen, der Dialog bleibt mit allen Eingaben offen. Einfach noch einmal auf <b>Speichern</b> klicken.</p>
+<p><b>Ich kann nichts verschieben.</b><br>Die Bearbeitung ist gesperrt (🔒 oben rechts gelb). Mit Klick auf 🔒 oder Taste <kbd>L</kbd> entsperren.</p>
+<p><b>Ein Projekt ist verschwunden.</b><br>Prüfen, ob eine Suche aktiv ist oder der Filter den Status ausblendet (z.&nbsp;B. „abgeschlossen“). Oder der Bereich ist eingeklappt (▸ vor der Überschrift).</p>
+<p><b>Ich habe versehentlich etwas gelöscht.</b><br>Sofort <b>↶ Rückgängig</b> in der Meldung bzw. <kbd>Strg</kbd>+<kbd>Z</kbd>. Sonst Admin informieren – es gibt eine tägliche Sicherung der letzten 30 Tage.</p>
+<p><b>Ein Mitarbeiter/Techniker fehlt in der Liste.</b><br>Unter <b>⚙ Einstellungen</b> lassen sich Servicetechniker und Mitarbeiter (für die Urlaubsplanung) eintragen – bitte in Absprache mit dem Admin.</p>
+<p><b>Oben rechts steht ein oranges „Speichern“.</b><br>Nur bei der Variante <i>ohne Installation</i> (eine einzelne HTML-Datei): Änderungen werden erst mit Klick auf <b>„Speichern“</b> oder <kbd>Strg</kbd>+<kbd>S</kbd> gesichert. Grün „Gespeichert“ = alles gesichert. Diese Variante ist nicht mit anderen Bildschirmen verbunden.</p>
+<p><b>Zwei Personen bearbeiten gleichzeitig dasselbe.</b><br>Es gilt die zuletzt gespeicherte Änderung. Unterschiedliche Projekte/Einsätze können problemlos gleichzeitig bearbeitet werden.</p>
+<p class="foot">Projekt-Plantafel · Bedienungsanleitung</p>
+</body></html>

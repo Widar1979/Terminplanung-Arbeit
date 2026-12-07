@@ -1,0 +1,255 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Projekt-Plantafel – Installation</title></head><body>
+<h1>Projekt-Plantafel</h1>
+<p class="sub">Installations- und Betriebsanleitung (für die Person, die die Tafel einrichtet)</p>
+
+<ol class="toc">
+<li>Überblick</li><li>Inhalt des Pakets</li><li>Installation (automatisch)</li><li>Starten, Beenden, Neu starten</li><li>Erste Einrichtung</li><li>Wandbildschirm &amp; einstellungen.txt</li><li>Arbeitsplätze anbinden</li><li>Datensicherheit, Sicherungen, Update</li><li>Fehlerbehebung</li><li>Sicherheit &amp; Datenschutz</li><li>Variante ohne Installation (nur Browser)</li><li>Anhang: Node.js von Hand installieren</li><li>Vorschlag: Umsetzung mit Raspberry Pi</li>
+</ol>
+
+<h2>1. Überblick</h2>
+<p>Die Plantafel besteht aus einem kleinen <b>Server-Programm</b>, das auf <b>einem</b> Rechner im Firmennetz läuft und alle Daten speichert, und einer <b>Web-Oberfläche</b>, die man mit jedem Browser öffnet:</p>
+<ul>
+<li><b>Server</b> – am einfachsten der PC am Wandbildschirm selbst (alternativ ein Raspberry Pi, Kapitel 13).</li>
+<li><b>Wandbildschirm</b> – zeigt die Tafel im Vollbild; Bedienung per Maus/Tastatur/Touch.</li>
+<li><b>Arbeitsplätze</b> – öffnen die Adresse im Browser, keine Installation nötig.</li>
+</ul>
+<p>Ein <b>Wächter</b> überwacht Server und Wandanzeige und startet sie automatisch neu, falls sie abstürzen oder nicht mehr reagieren. Alle Bildschirme sind live verbunden.</p>
+
+<h2>2. Inhalt des Pakets</h2>
+<table>
+<tr><th style="width:36%">Datei / Ordner</th><th>Zweck</th></tr>
+<tr><td><b><code>INSTALLIEREN.bat</code></b></td><td>Installiert alles automatisch (inkl. Node.js) – auch für Updates.</td></tr>
+<tr><td><code>Plantafel starten.bat</code></td><td>Startet Server, Wächter und ggf. die Wandanzeige.</td></tr>
+<tr><td><code>Plantafel neu starten.bat</code></td><td>Startet alles neu – falls die Tafel einmal nicht reagiert.</td></tr>
+<tr><td><code>Plantafel beenden.bat</code></td><td>Beendet alles (Daten sind immer gespeichert).</td></tr>
+<tr><td><code>Demo starten.bat</code></td><td>Demo mit Beispieldaten zum Ausprobieren/Schulen (eigener Datenordner, Port 8090).</td></tr>
+<tr><td><code>einstellungen.txt</code></td><td>Port, Wandanzeige ja/nein, Monitor, ggf. Server-Adresse.</td></tr>
+<tr><td><code>Programm\</code></td><td>Programmdateien (inkl. <code>windows\</code> und <code>raspi\</code>) – nicht verändern.</td></tr>
+<tr><td><code>Daten\</code></td><td>Entsteht beim ersten Start: <b>alle Daten</b>, Sicherungen und Protokolle. Wird von Updates nie angefasst.</td></tr>
+<tr><td><b><code>Plantafel ohne Installation.html</code></b></td><td>Die Plantafel als <b>eine einzige Datei</b> – per Doppelklick im Browser, ohne Server und ohne Node.js (Kapitel 11).</td></tr>
+<tr><td><code>*.pdf</code></td><td>Diese Anleitung, die Bedienungsanleitung und die Kurzübersicht.</td></tr>
+</table>
+
+<h2>3. Installation (automatisch)</h2>
+<ol>
+<li>Die ZIP-Datei mit Rechtsklick → <b>„Alle extrahieren…“</b> entpacken (nicht direkt aus der ZIP-Vorschau starten).</li>
+<li>Im entpackten Ordner <b><code>INSTALLIEREN.bat</code></b> doppelklicken. Erscheint „Der Computer wurde durch Windows geschützt“: <b>Weitere Informationen → Trotzdem ausführen</b>.</li>
+<li>Den Fragen im Fenster folgen – meist genügt <kbd>Enter</kbd>:
+<table>
+<tr><th style="width:34%">Schritt</th><th>Was passiert</th></tr>
+<tr><td>Installationsordner</td><td>Vorschlag <code>C:\Plantafel</code> – mit Enter übernehmen.</td></tr>
+<tr><td>Laufende Plantafel</td><td>Eine evtl. laufende Plantafel wird kurz beendet (es geht nichts verloren).</td></tr>
+<tr><td>Node.js</td><td>Fehlt Node.js, wird die aktuelle <b>LTS-Version</b> automatisch geladen, die <b>Prüfsumme kontrolliert</b> und still installiert – <b>ohne</b> die „Tools for Native Modules“ (werden nicht gebraucht).</td></tr>
+<tr><td>Administratorrechte</td><td>Windows fragt <b>einmal</b> nach Administratorrechten (Node.js, Ordnerrechte, Firewall-Freigabe für das Firmennetz) → <b>Ja</b>.</td></tr>
+<tr><td>Programm kopieren</td><td>Programmdateien werden nach <code>C:\Plantafel</code> kopiert. Eine vorhandene <code>einstellungen.txt</code> bleibt erhalten.</td></tr>
+<tr><td>Daten</td><td>Gibt es schon Daten (z.&nbsp;B. von einem Test), werden sie gesucht und zur Übernahme angeboten. Es wird nur <b>kopiert</b> – das Original bleibt unverändert. Vorhandene Daten in <code>C:\Plantafel\Daten</code> werden nie überschrieben.</td></tr>
+<tr><td>Wandbildschirm?</td><td>„Ja“ = auf diesem PC wird die Vollbild-Anzeige gestartet und überwacht. Optional Monitor-Position.</td></tr>
+<tr><td>Verknüpfungen</td><td>Desktop-Symbole <b>„Plantafel starten“</b> und <b>„Plantafel neu starten“</b>; auf Wunsch Autostart beim Anmelden.</td></tr>
+</table></li>
+<li>Am Ende zeigt das Fenster die Adressen an (z.&nbsp;B. <code>http://192.168.1.50:8080</code> für die Arbeitsplätze) und startet die Plantafel.</li>
+</ol>
+<div class="box">Die Installation kann <b>jederzeit erneut</b> ausgeführt werden – z.&nbsp;B. für ein <b>Update</b> mit einem neuen Paket. Daten und Einstellungen bleiben dabei erhalten.</div>
+<div class="box warn"><b>Ohne Internet oder ohne Administratorrechte?</b> Dann Node.js von Hand installieren (Anhang, Kapitel 12) und <code>INSTALLIEREN.bat</code> danach erneut ausführen.</div>
+
+<h2>4. Starten, Beenden, Neu starten</h2>
+<table>
+<tr><th style="width:34%">Desktop-Symbol / Datei</th><th>Wirkung</th></tr>
+<tr><td><b>Plantafel starten</b></td><td>Startet den Wächter (kleines, minimiertes Fenster „Plantafel-Wächter“ – bitte nicht schließen). Er startet den Server und auf dem Wand-PC die Vollbild-Anzeige. Mehrfaches Klicken schadet nicht.</td></tr>
+<tr><td><b>Plantafel neu starten</b></td><td>Beendet alles und startet neu – <b>wenn die Tafel einmal nicht reagiert</b>. Es gehen keine Daten verloren.</td></tr>
+<tr><td>Plantafel beenden</td><td>Beendet Wächter, Server und Anzeige (z.&nbsp;B. vor Wartungsarbeiten).</td></tr>
+</table>
+<h3>Was der Wächter automatisch erledigt (alle 15 Sekunden)</h3>
+<ul>
+<li><b>Server abgestürzt</b> → sofortiger Neustart.</li>
+<li><b>Server antwortet nicht</b> (3 Prüfungen hintereinander, ca. 45 s) → Neustart.</li>
+<li><b>Wandanzeige geschlossen</b> → wird wieder geöffnet. (Dauerhaft schließen nur mit „Plantafel beenden“.)</li>
+<li><b>Wandanzeige hängt</b> (ca. 1 Minute „reagiert nicht“) → Neustart der Anzeige.</li>
+<li>Die Anzeige selbst verbindet sich nach Unterbrechungen automatisch neu, zeigt währenddessen einen <b>roten Hinweis</b> und lädt sich <b>täglich um Mitternacht</b> frisch.</li>
+<li>Alles wird in <code>Daten\protokoll\waechter.log</code> protokolliert.</li>
+</ul>
+
+<h2>5. Erste Einrichtung</h2>
+<ol>
+<li>In der Tafel auf <b>⚙ Einstellungen</b> klicken.</li>
+<li>Links die <b>Servicetechniker</b> eintragen (einer pro Zeile), rechts alle <b>Mitarbeiter für die Urlaubsplanung</b>.</li>
+<li>Speichern. Danach Projekte, Einsätze und Urlaube anlegen (siehe Bedienungsanleitung).</li>
+</ol>
+<figure><img src="img/dialog-einstellungen.png" style="max-width:60%"><figcaption>Einstellungen</figcaption></figure>
+<p><b>Zum Ausprobieren/Schulen</b> <code>Demo starten.bat</code> verwenden (<code>http://localhost:8090</code>). Die Demo nutzt den Ordner <code>Daten-Demo</code> und berührt die echten Daten nicht.</p>
+
+<h2>6. Wandbildschirm &amp; einstellungen.txt</h2>
+<p>Die Datei <code>C:\Plantafel\einstellungen.txt</code> mit dem Editor öffnen, ändern, speichern und danach <b>„Plantafel neu starten“</b>.</p>
+<table>
+<tr><th style="width:30%">Eintrag</th><th>Bedeutung</th></tr>
+<tr><td><code>PORT=8080</code></td><td>Port der Tafel. Ist er belegt/gesperrt, weicht die Tafel automatisch aus.</td></tr>
+<tr><td><code>WANDANZEIGE=ja</code></td><td><code>ja</code> = dieser PC zeigt die Tafel im Vollbild und überwacht die Anzeige; <code>nein</code> = nur Server, Browser öffnet sich normal.</td></tr>
+<tr><td><code>MONITOR_POSITION=</code></td><td>Leer = Hauptmonitor. <code>1920,0</code> = Monitor rechts daneben, <code>-1920,0</code> = links daneben (bei 1920 Pixel breiten Monitoren). Anordnung: Windows-Einstellungen → System → Bildschirm.</td></tr>
+<tr><td><code>SERVER=</code></td><td>Nur wenn der Server auf einem <b>anderen</b> PC läuft: dessen Adresse, z.&nbsp;B. <code>192.168.1.50:8080</code>. Dieser PC zeigt dann nur an.</td></tr>
+</table>
+<ul>
+<li><b>🔒 Sperre</b> (Taste <kbd>L</kbd>) verhindert versehentliches Verschieben – bei Touch empfohlen. Unter ⚙ Einstellungen: „Sperre beim Start dieses Bildschirms“.</li>
+<li>Windows-<b>Energieoptionen</b> des Wand-PCs: Bildschirm ausschalten und Energiesparmodus auf <b>„Nie“</b>.</li>
+<li>Nach einem Stromausfall startet die Tafel mit dem Autostart, sobald sich der Benutzer anmeldet – ggf. automatische Anmeldung einrichten (IT-Richtlinien beachten).</li>
+</ul>
+
+<h2>7. Arbeitsplätze anbinden</h2>
+<ol>
+<li>Adresse „Für Arbeitsplätze“ aus dem Installationsfenster notieren (z.&nbsp;B. <code>http://192.168.1.50:8080</code>).</li>
+<li>Im <b>Router</b> für den Server-PC eine <b>feste IP-Adresse</b> (DHCP-Reservierung) einrichten.</li>
+<li>Adresse in die Bedienungsanleitung eintragen bzw. per E-Mail verteilen; dort als Lesezeichen speichern.</li>
+</ol>
+
+<h2 class="pb">8. Datensicherheit, Sicherungen, Update</h2>
+<p>Alle Daten liegen in <code>C:\Plantafel\Daten\plantafel.json</code>. Damit nie Daten verloren gehen, gilt:</p>
+<table>
+<tr><th style="width:34%">Schutz</th><th>So funktioniert es</th></tr>
+<tr><td>Sofort gespeichert</td><td>Jede Änderung wird sofort auf die Festplatte geschrieben – Abstürze, Neustarts oder „Beenden“ verlieren nichts.</td></tr>
+<tr><td>Stromausfall-sicher</td><td>Gespeichert wird erst in eine Hilfsdatei, die dann in einem Schritt die Datendatei ersetzt. Die Datei ist nie „halb geschrieben“.</td></tr>
+<tr><td>Fehler beim Speichern</td><td>Die Änderung wird <b>nicht</b> übernommen, der Bildschirm zeigt eine Fehlermeldung, der Dialog bleibt offen – nichts geht unbemerkt verloren.</td></tr>
+<tr><td>Tägliche Sicherung</td><td>In <code>Daten\sicherungen\taeglich</code> liegt für jeden Tag mit Änderungen eine Sicherung mit dem Stand am Ende des Tages (die heutige wird bei jeder Änderung aktualisiert). Aufbewahrt wird <b>1 Monat</b> – höchstens 31 Dateien, ältere werden automatisch gelöscht. Tage ohne Änderung (Wochenende, Urlaub) erzeugen keine Datei.</td></tr>
+<tr><td>Selbstreparatur</td><td>Ist die Datendatei beschädigt oder gelöscht, lädt der Server automatisch die neueste lesbare Sicherung. Eine beschädigte Datei wird nicht überschrieben, sondern als <code>plantafel.BESCHAEDIGT-…json</code> aufbewahrt.</td></tr>
+<tr><td>Nur ein Server</td><td>Ein versehentlicher zweiter Start wird verhindert – zwei Server auf denselben Daten könnten sich gegenseitig überschreiben.</td></tr>
+<tr><td>Updates</td><td><code>INSTALLIEREN.bat</code> ersetzt nur Programmdateien, der Ordner <code>Daten</code> wird nie angefasst.</td></tr>
+</table>
+<div class="box warn"><b>Wichtig:</b> Die Sicherungen reichen nur 1 Monat zurück und liegen auf demselben PC. Den Ordner <code>C:\Plantafel\Daten</code> zusätzlich regelmäßig auf ein <b>Netzlaufwerk/NAS</b> oder einen USB-Stick kopieren (z.&nbsp;B. in die bestehende Datensicherung der Firma aufnehmen oder per Windows-Aufgabenplanung).</div>
+<h3>Einen früheren Stand wiederherstellen</h3>
+<ol>
+<li><b>Plantafel beenden</b>.</li>
+<li>Aktuelle <code>Daten\plantafel.json</code> zur Sicherheit umbenennen (z.&nbsp;B. <code>plantafel.alt.json</code>).</li>
+<li>Gewünschte Datei aus <code>Daten\sicherungen\taeglich</code> (Dateiname = Datum) nach <code>Daten\plantafel.json</code> kopieren.</li>
+<li><b>Plantafel starten</b>.</li>
+</ol>
+<p><b>Export:</b> ⚙ Einstellungen → „Export (JSON)“ lädt den aktuellen Stand herunter.</p>
+<h3>Update auf eine neue Version</h3>
+<p>Neues Paket entpacken → darin <code>INSTALLIEREN.bat</code> ausführen → gleichen Installationsordner bestätigen. Fertig – Daten und Einstellungen bleiben erhalten, die Plantafel wird neu gestartet. In geöffneten Browsern lädt die Tafel nach der Unterbrechung automatisch neu.</p>
+
+<h2>9. Fehlerbehebung</h2>
+<table>
+<tr><th style="width:36%">Problem</th><th>Lösung</th></tr>
+<tr><td>Tafel reagiert nicht / roter Hinweis bleibt stehen</td><td>Desktop-Symbol <b>„Plantafel neu starten“</b>. Hilft das nicht: Protokolle in <code>Daten\protokoll\</code> ansehen (<code>waechter.log</code>, <code>server-fehler.log</code>).</td></tr>
+<tr><td>„Node.js wurde nicht gefunden“</td><td><code>INSTALLIEREN.bat</code> erneut ausführen oder Node.js von Hand installieren (Kapitel 12).</td></tr>
+<tr><td>Port nicht verfügbar (<code>EACCES</code>)</td><td>Die Tafel weicht automatisch aus. Eigenen Port in <code>einstellungen.txt</code> eintragen. Gesperrte Bereiche: <code>netsh interface ipv4 show excludedportrange protocol=tcp</code></td></tr>
+<tr><td>Arbeitsplatz erreicht die Tafel nicht</td><td>Läuft die Tafel? Richtige IP/Port? Firewall-Regel „Projekt-Plantafel“ vorhanden (wird vom Installer angelegt)? Netzwerk am Server-PC als „Privat“ eingestuft?</td></tr>
+<tr><td>Wandanzeige auf falschem Monitor</td><td><code>MONITOR_POSITION</code> in <code>einstellungen.txt</code> anpassen, dann neu starten.</td></tr>
+<tr><td>Wandanzeige soll geschlossen bleiben</td><td>„Plantafel beenden“ verwenden (sonst öffnet der Wächter sie wieder) oder <code>WANDANZEIGE=nein</code>.</td></tr>
+<tr><td>Datum im Dialog im US-Format</td><td>Spracheinstellung des Browsers auf Deutsch stellen.</td></tr>
+</table>
+
+<h2>10. Sicherheit &amp; Datenschutz</h2>
+<ul>
+<li>Es gibt <b>keine Anmeldung</b>: Jeder im Firmennetz, der die Adresse kennt, kann die Tafel ansehen und bearbeiten. Die Tafel darf <b>nicht aus dem Internet erreichbar</b> sein (keine Portfreigabe im Router). Die Firewall-Regel des Installers gilt nur für private/Domänen-Netze.</li>
+<li>Urlaube/Abwesenheiten sind für alle sichtbar – <b>keine Krankheitsdaten oder Gründe</b> eintragen. Bei Bedarf Betriebsrat/Datenschutzbeauftragten einbeziehen.</li>
+</ul>
+
+<h2 class="pb">11. Variante ohne Installation (nur Browser)</h2>
+<p>Die Datei <b><code>Plantafel ohne Installation.html</code></b> enthält die komplette Plantafel. Sie wird einfach per <b>Doppelklick</b> im Browser geöffnet – ohne Node.js, ohne Server, ohne Administratorrechte. Die Daten werden <b>lokal</b> gespeichert.</p>
+<table>
+<tr><th style="width:32%"></th><th style="width:34%">Mit Server (Kapitel 3–8)</th><th>Ohne Installation</th></tr>
+<tr><td>Installation</td><td>INSTALLIEREN.bat (Node.js)</td><td>keine – Datei doppelklicken</td></tr>
+<tr><td>Mehrere Bildschirme</td><td><b>live verbunden</b> (Wand + Arbeitsplätze)</td><td><b>nicht verbunden</b> – jeder PC hat seinen eigenen Stand</td></tr>
+<tr><td>Speichern</td><td>automatisch bei jeder Änderung</td><td>Knopf <b>„Speichern“</b> oder <kbd>Strg</kbd>+<kbd>S</kbd></td></tr>
+<tr><td>Sicherungen</td><td>täglich, 1 Monat</td><td>täglich, die letzten 10</td></tr>
+<tr><td>Automatischer Neustart</td><td>ja (Wächter)</td><td>nein (nicht nötig)</td></tr>
+<tr><td>Geeignet für</td><td>Wandbildschirm + Team</td><td>Ausprobieren, einen einzelnen PC, PCs ohne Installationsrechte</td></tr>
+</table>
+<h3>Erster Start</h3>
+<figure><img src="img/lokal-start.png" style="max-width:60%"><figcaption>Auswahl des Speicherorts beim ersten Start</figcaption></figure>
+<ul>
+<li><b>Ordner wählen (empfohlen, Edge/Chrome):</b> z.&nbsp;B. <code>Dokumente\Plantafel</code> anlegen und auswählen. Die Daten liegen dort als <code>plantafel.json</code> und werden mit der normalen Datensicherung des PCs gesichert. Der Browser fragt einmal, ob die Seite Dateien in diesem Ordner bearbeiten darf → <b>Bearbeiten zulassen</b>.</li>
+<li><b>Im Browser speichern:</b> Nur auf diesem PC und in diesem Browser. Werden die Browserdaten gelöscht, ist der Plan weg – daher regelmäßig unter ⚙ <b>Exportieren</b>. Firefox unterstützt nur diese Möglichkeit.</li>
+<li>Ist der Ordner noch leer, kann mit Beispieldaten oder leer begonnen werden.</li>
+<li><b>Bei jedem weiteren Start</b> fragt der Browser aus Sicherheitsgründen erneut nach dem Ordnerzugriff → im Startfenster auf <b>„Öffnen“</b> klicken.</li>
+</ul>
+<h3>Speichern</h3>
+<figure><img src="img/lokal-kopf.png" style="max-width:85%"><figcaption>Oben rechts: orange „Speichern“ = es gibt ungespeicherte Änderungen; grün „Gespeichert“ = alles gesichert</figcaption></figure>
+<ul>
+<li>Änderungen werden erst mit <b>„Speichern“</b> bzw. <kbd>Strg</kbd>+<kbd>S</kbd> in die Datei geschrieben. Die Datei wird dabei in einem Schritt ersetzt – nie halb geschrieben.</li>
+<li>Wird der Browser mit ungespeicherten Änderungen geschlossen, fragt er nach. Gehen sie trotzdem verloren (Absturz, Stromausfall), bietet die Plantafel beim nächsten Start an, sie <b>wiederherzustellen</b>.</li>
+<li><b>Tägliche Sicherung:</b> Vor dem ersten Speichern eines Tages wird der bisherige Stand im Unterordner <code>Sicherungen</code> abgelegt (die letzten 10). Wiederherstellen unter ⚙ Einstellungen → „Wiederherstellen“ – übernommen wird erst mit „Speichern“.</li>
+<li><b>Export/Import</b> unter ⚙ Einstellungen: Datei herunterladen bzw. einlesen – z.&nbsp;B. zum Umzug zwischen PCs oder zwischen den beiden Varianten (der Export der Server-Variante kann hier importiert werden und umgekehrt).</li>
+</ul>
+<h3>Schutz vor Datenverlust</h3>
+<ul>
+<li><b>Datei nicht lesbar</b> (beschädigt): Die Plantafel zeigt eine rote Warnung und <b>speichert und bearbeitet nichts</b>, damit die Datei nicht überschrieben wird. Eine Sicherung wiederherstellen; die beschädigte Datei wird dabei als <code>plantafel.BESCHAEDIGT-…json</code> aufbewahrt.</li>
+<li><b>Datei von anderer Stelle geändert</b> (zweites Fenster, anderer PC über ein Netzlaufwerk): Beim Speichern erscheint eine Warnung, bevor fremde Änderungen überschrieben würden.</li>
+<li>Ist die Plantafel in einem zweiten Fenster/Tab geöffnet, erscheint ein Hinweis. Bitte immer nur in <b>einem</b> Fenster arbeiten.</li>
+</ul>
+<div class="box warn"><b>Nicht</b> den Ordner <code>C:\Plantafel\Daten</code> einer laufenden Server-Variante als Speicherort wählen – beide würden sich gegenseitig Änderungen überschreiben. Daten zwischen den Varianten nur per Export/Import übertragen.</div>
+
+<h2 class="pb">12. Anhang: Node.js von Hand installieren</h2>
+<p>Nur nötig, wenn die automatische Installation nicht möglich ist (kein Internet am PC, keine Administratorrechte).</p>
+<ol>
+<li><code>https://nodejs.org</code> öffnen → Download → Version <b>„LTS“</b>.</li>
+<li><b>Welche Datei?</b> Den <b>Windows Installer (.msi)</b> wählen – <b>nicht</b> „Standalone Binary (.zip)“. Nur das MSI richtet Node.js so ein, dass die Plantafel es automatisch findet.</li>
+<li>Installer starten und mit den <b>Standardeinstellungen</b> durchklicken. Der Punkt <b>„Add to PATH“</b> muss aktiv bleiben (ist er standardmäßig).</li>
+<li>Die Frage <b>„Tools for Native Modules“</b> (Chocolatey, Python, Visual Studio Build Tools) mit <b>Nein beantworten – Häkchen weglassen</b>. Die Plantafel braucht keine Zusatzmodule; sie würden nur mehrere Gigabyte laden.</li>
+<li>Prüfen: <b>neues</b> Eingabeaufforderungs-Fenster öffnen (Windows-Taste, <code>cmd</code>, Enter) und eingeben:
+<pre>node --version</pre>
+Erscheint eine Versionsnummer (z.&nbsp;B. <code>v24.x.x</code>), ist alles richtig. Sonst einmal ab- und wieder anmelden.</li>
+<li>Danach <code>INSTALLIEREN.bat</code> ausführen (erkennt das installierte Node.js).</li>
+</ol>
+<p><b>Ohne Administratorrechte:</b> Nur dann die „Standalone Binary (.zip)“ laden, nach z.&nbsp;B. <code>C:\Users\&lt;Name&gt;\AppData\Local\Programs\nodejs</code> entpacken (so dass dort <code>node.exe</code> liegt) – die Plantafel findet es dort ebenfalls. Firewall-Freigabe dann beim ersten Start bestätigen bzw. von der IT einrichten lassen.</p>
+
+<h2 class="pb">13. Vorschlag: Umsetzung mit Raspberry Pi</h2>
+<p>Statt eines vollwertigen PCs kann ein <b>Raspberry Pi</b> direkt hinter dem Wandbildschirm Server <b>und</b> Anzeige übernehmen. Er verbraucht nur 3–7&nbsp;Watt, ist lautlos und kann am Monitor befestigt werden.</p>
+<div class="box warn"><b>Hinweis:</b> Dieses Kapitel und das Skript <code>raspi/installieren.sh</code> sind ein <b>Vorschlag</b> und wurden noch nicht auf echter Raspberry-Pi-Hardware getestet. Bei der ersten Einrichtung ggf. nachjustieren.</div>
+
+<h3>Einkaufsliste (ca. 120–150 €)</h3>
+<table>
+<tr><th style="width:30%">Teil</th><th>Empfehlung</th></tr>
+<tr><td>Rechner</td><td><b>Raspberry Pi 5, 4 GB</b> (Pi 4 mit 4 GB reicht bei Full-HD-Monitor)</td></tr>
+<tr><td>Netzteil</td><td><b>Offizielles</b> Netzteil (Pi 5: 27 W USB-C) – Billignetzteile sind die häufigste Absturzursache</td></tr>
+<tr><td>Speicher</td><td>Hochwertige microSD-Karte 32 GB (z.&nbsp;B. „High Endurance“) oder kleine SSD</td></tr>
+<tr><td>Gehäuse</td><td>Mit Lüfter/Kühlkörper, idealerweise VESA-Halterung für die Monitor-Rückseite</td></tr>
+<tr><td>Kabel</td><td>Micro-HDMI → HDMI; optional LAN-Kabel</td></tr>
+<tr><td>Eingabe</td><td>Funk-Tastatur mit Touchpad; USB-Touchmonitore funktionieren meist ohne Treiber</td></tr>
+<tr><td>Optional</td><td>RTC-Batterie für den Pi 5 (Uhrzeit auch ohne Netz), USB-Stick für Zusatz-Sicherungen</td></tr>
+</table>
+
+<h3>Schritt 1 – Betriebssystem auf die Karte</h3>
+<ol>
+<li>Am PC den <b>Raspberry Pi Imager</b> installieren (<code>https://www.raspberrypi.com/software</code>).</li>
+<li>Gerät wählen, Betriebssystem <b>„Raspberry Pi OS (64-bit)“</b> (mit Desktop), Speicherkarte wählen.</li>
+<li>Bei „Einstellungen bearbeiten“: <b>Hostname</b> <code>plantafel</code>, Benutzer + Passwort, <b>WLAN</b> (falls kein Kabel), Zeitzone <b>Europe/Berlin</b>, Tastatur <b>de</b>. Unter „Dienste“ <b>SSH</b> aktivieren (für Fernwartung).</li>
+<li>Schreiben, Karte in den Pi, Monitor/Tastatur/Netz anschließen, einschalten.</li>
+</ol>
+
+<h3>Schritt 2 – Plantafel kopieren</h3>
+<p>Den kompletten Ordner <code>Plantafel</code> (aus dem ZIP) per USB-Stick in das Home-Verzeichnis des Pi kopieren, also nach <code>/home/&lt;benutzer&gt;/Plantafel</code>. Bestehende Daten vom Windows-PC übernehmen: dessen Ordner <code>C:\Plantafel\Daten</code> nach <code>~/Plantafel/Daten</code> kopieren (vorher dort „Plantafel beenden“).</p>
+
+<h3>Schritt 3 – Einrichtungsskript ausführen</h3>
+<p>Auf dem Pi ein <b>Terminal</b> öffnen und eingeben:</p>
+<pre>cd ~/Plantafel/Programm
+bash raspi/installieren.sh
+sudo reboot</pre>
+<p>Das Skript erledigt automatisch:</p>
+<ol>
+<li>Node.js und Chromium installieren</li>
+<li>Den Plantafel-Server als <b>Dienst</b> einrichten – startet beim Einschalten und nach Abstürzen automatisch neu</li>
+<li>Chromium so einrichten, dass nach dem Hochfahren die Tafel im <b>Vollbild</b> erscheint</li>
+<li><b>Automatische Anmeldung</b> am Desktop aktivieren</li>
+<li><b>Bildschirmabschaltung</b> deaktivieren</li>
+</ol>
+<p>Am Ende zeigt es die Adresse für die Arbeitsplätze an, z.&nbsp;B. <code>http://192.168.1.60:8080</code> oder <code>http://plantafel.local:8080</code>.</p>
+
+<h3>Schritt 4 – Netzwerk &amp; Betrieb</h3>
+<ul>
+<li>Im Router eine <b>feste IP</b> für den Pi reservieren. LAN-Kabel ist stabiler als WLAN.</li>
+<li>Den Pi dauerhaft eingeschaltet lassen; den Monitor kann eine Zeitschaltuhr oder dessen eigene Abschaltfunktion nachts ausschalten.</li>
+<li><b>Datensicherung:</b> Es gelten dieselben Schutzmechanismen wie unter Windows (Kapitel 8). Die Sicherungen liegen aber auf derselben Speicherkarte – Ordner <code>~/Plantafel/Daten</code> regelmäßig zusätzlich auf NAS/USB-Stick kopieren.</li>
+<li><b>Neustart bei Problemen:</b> Der Server wird vom System automatisch neu gestartet, wenn er abstürzt. Hängt die Anzeige: Pi neu starten (<code>sudo reboot</code> oder Strom aus/ein – Daten bleiben erhalten).</li>
+<li><b>Uhrzeit:</b> Der Pi stellt die Uhr übers Netz. Ohne Netz beim Start (und ohne RTC-Batterie) stimmt das Datum erst nach Verbindung.</li>
+</ul>
+
+<h3>Nützliche Befehle (Terminal / SSH)</h3>
+<table>
+<tr><th style="width:52%">Befehl</th><th>Zweck</th></tr>
+<tr><td><code>systemctl status plantafel</code></td><td>Läuft der Server?</td></tr>
+<tr><td><code>sudo systemctl restart plantafel</code></td><td>Server neu starten (z.&nbsp;B. nach Update)</td></tr>
+<tr><td><code>journalctl -u plantafel -n 50</code></td><td>Letzte Meldungen des Servers</td></tr>
+<tr><td><code>sudo systemctl disable --now plantafel</code></td><td>Automatischen Start abschalten</td></tr>
+<tr><td><code>rm ~/.config/autostart/plantafel-kiosk.desktop</code></td><td>Vollbild-Autostart entfernen</td></tr>
+</table>
+<p><b>Update auf dem Pi:</b> neuen Ordner <code>Programm</code> über <code>~/Plantafel/Programm</code> kopieren (Ordner <code>Daten</code> nicht anfassen), dann <code>sudo systemctl restart plantafel</code>. Die Anzeige lädt automatisch neu.</p>
+<p class="foot">Projekt-Plantafel · Installations- und Betriebsanleitung</p>
+</body></html>

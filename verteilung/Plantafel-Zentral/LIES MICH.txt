@@ -1,0 +1,10 @@
+PROJEKT-PLANTAFEL (zentrale Variante)
+=====================================
+
+1. Ordner auf dem zentralen Laufwerk anlegen, z. B. X:\Plantafel
+2. Plantafel.html hineinkopieren und mit Edge oder Chrome oeffnen
+3. Ordner auswaehlen, "Dateien bearbeiten zulassen", leer beginnen
+4. Mitarbeiter legen sich eine Verknuepfung auf Plantafel.html an
+
+Keine Installation, keine .bat-Dateien. Die Daten (plantafel.json) entstehen
+im selben Ordner. Alles Weitere: Anleitung-Plantafel.pdf

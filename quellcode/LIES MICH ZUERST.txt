@@ -1,0 +1,19 @@
+﻿PROJEKT-PLANTAFEL
+=================
+
+1. Diese ZIP-Datei mit Rechtsklick -> "Alle extrahieren..." entpacken.
+2. Im entpackten Ordner  INSTALLIEREN.bat  doppelklicken und den Fragen folgen
+   (meist genuegt Enter). Node.js wird dabei automatisch installiert.
+3. Danach startet die Plantafel ueber das Desktop-Symbol "Plantafel starten".
+   Reagiert sie einmal nicht: Desktop-Symbol "Plantafel neu starten".
+
+OHNE Installation (ein einzelner PC, kein Server, kein Node.js):
+   "Plantafel ohne Installation.html" doppelklicken. Daten werden lokal gespeichert
+   (Knopf "Speichern" bzw. Strg+S). Nicht mit anderen Bildschirmen verbunden.
+
+Demo mit Beispieldaten der Server-Variante (Node.js noetig):  Demo starten.bat
+
+Anleitungen:
+  Anleitung-Installation.pdf  - Einrichtung, Datensicherung, Updates, Raspberry Pi
+  Anleitung-Bedienung.pdf     - fuer alle Mitarbeiter
+  Kurzuebersicht.pdf          - zum Aushaengen neben dem Bildschirm

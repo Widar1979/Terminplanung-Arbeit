@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Projekt-Plantafel – zentrale Variante</title></head><body>
+<h1>Projekt-Plantafel</h1>
+<p class="sub">Zentrale Variante ohne Installation – Einrichtung und Bedienung</p>
+
+<p>Die Plantafel besteht aus <b>einer einzigen Datei</b> <code>Plantafel.html</code>. Sie liegt auf einem zentralen Laufwerk (Server/Netzlaufwerk). Jeder, der eine Verknüpfung darauf anlegt, kann sie im Browser öffnen. Die Daten (<code>plantafel.json</code>) liegen im selben Ordner – <b>alle arbeiten mit denselben Daten</b>. Es wird nichts installiert, es gibt keine .bat-Dateien und keinen Server-Dienst.</p>
+
+<ol class="toc">
+<li>Voraussetzungen</li><li>Einrichtung (einmalig)</li><li>Verknüpfung für Mitarbeiter</li><li>Erstes Öffnen an jedem PC</li><li>Gemeinsam arbeiten</li><li>Passwortschutz</li><li>Sicherungen &amp; Wiederherstellen</li><li>Wandbildschirm</li><li>Wichtig: Grenzen &amp; Sicherheit</li><li>Fehlerbehebung</li><li>Bedienung kurz</li>
+</ol>
+
+<h2>1. Voraussetzungen</h2>
+<ul>
+<li>Ein <b>Ordner auf einem zentralen Laufwerk</b>, z.&nbsp;B. <code>X:\Plantafel</code> oder <code>\\server\daten\Plantafel</code>.</li>
+<li>Alle, die die Tafel <b>bearbeiten</b>, brauchen dort <b>Schreibrechte</b> (Dateien anlegen/ändern). Wer nur ansehen soll, braucht nur Leserechte.</li>
+<li>Browser <b>Microsoft Edge</b> oder <b>Google Chrome</b> (aktuelle Version). Firefox kann nicht auf Ordner zugreifen.</li>
+</ul>
+
+<h2>2. Einrichtung (einmalig, durch die verantwortliche Person)</h2>
+<ol>
+<li>Ordner auf dem Laufwerk anlegen, z.&nbsp;B. <code>X:\Plantafel</code>, und die Datei <b><code>Plantafel.html</code></b> hineinkopieren.</li>
+<li><code>Plantafel.html</code> mit Doppelklick öffnen (Edge/Chrome) → <b>„Ordner wählen …“</b> → genau diesen Ordner auswählen → <b>„Dateien bearbeiten zulassen“</b>.</li>
+<li>Die Tafel fragt: <b>„Leer beginnen“</b> (für den echten Einsatz) oder „Mit Beispieldaten“ (zum Ausprobieren). Danach liegt im Ordner die Datei <code>plantafel.json</code>.</li>
+<li>⚙ <b>Einstellungen</b>: Servicetechniker und Mitarbeiter eintragen.</li>
+<li>Optional: <b>Passwortschutz aktivieren</b> (Kapitel 6).</li>
+<li>Den Pfad (z.&nbsp;B. <code>X:\Plantafel\Plantafel.html</code>) an die Mitarbeiter weitergeben.</li>
+</ol>
+<figure><img src="img/34-zentral-einrichten.png" style="max-width:62%"><figcaption>Beim ersten Öffnen zeigt die Tafel, welcher Ordner gewählt werden muss</figcaption></figure>
+
+<h2>3. Verknüpfung für Mitarbeiter</h2>
+<ol>
+<li>Im Explorer den Ordner <code>X:\Plantafel</code> öffnen.</li>
+<li>Rechtsklick auf <code>Plantafel.html</code> → <b>„Senden an“ → „Desktop (Verknüpfung erstellen)“</b><br>(Windows 11: zuerst „Weitere Optionen anzeigen“).</li>
+<li>Die Verknüpfung auf dem Desktop ggf. in „Plantafel“ umbenennen.</li>
+</ol>
+<div class="box">Ist auf dem PC ein anderer Standard-Browser eingestellt (z.&nbsp;B. Firefox), die Verknüpfung so anlegen: Rechtsklick auf den Desktop → Neu → Verknüpfung → als Ziel eintragen:<pre>"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "X:\Plantafel\Plantafel.html"</pre></div>
+
+<h2>4. Erstes Öffnen an jedem PC</h2>
+<ul>
+<li><b>Beim allerersten Mal</b>: „Ordner wählen …“ → den Ordner <code>X:\Plantafel</code> wählen → „Dateien bearbeiten zulassen“. Wird ein falscher Ordner gewählt, warnt die Tafel.</li>
+<li><b>Bei jedem weiteren Start</b> fragt der Browser aus Sicherheitsgründen erneut → im Fenster „Plantafel öffnen“ auf <b>„Öffnen“</b> klicken und erlauben. Bietet der Browser <b>„Bei jedem Besuch zulassen“</b> an, diese Möglichkeit wählen – dann entfällt die Frage.</li>
+</ul>
+
+<h2>5. Gemeinsam arbeiten</h2>
+<figure><img src="img/zentral-kopf.png" style="max-width:85%"><figcaption>Oben rechts: Speicherzustand (hier „Gespeichert“) und Schutz-Knopf (🔑 = schreibgeschützt)</figcaption></figure>
+<ul>
+<li><b>Gespeichert wird automatisch</b> – unmittelbar nach jeder Änderung. Anzeige oben rechts: <b>„Gespeichert“</b> (grün) · „Speichert …“ (orange) · <b>„Nicht gespeichert!“ / „Laufwerk fehlt“</b> (rot, die Tafel versucht es automatisch weiter).</li>
+<li><b>Änderungen anderer</b> erscheinen nach spätestens <b>5 Sekunden</b> automatisch.</li>
+<li>Arbeiten mehrere gleichzeitig, werden die Änderungen <b>pro Eintrag zusammengeführt</b> – es geht nichts verloren. Ändern zwei Personen <b>denselben</b> Eintrag gleichzeitig, gilt die zuletzt gespeicherte Version; die Tafel zeigt dann einen Hinweis.</li>
+<li>Ist das Laufwerk kurz weg, merkt sich der Browser die Änderungen und speichert sie, sobald es wieder erreichbar ist – auch nach einem Neustart des PCs (die Tafel fragt dann nach).</li>
+</ul>
+
+<h2 class="pb">6. Passwortschutz</h2>
+<p>Ohne Schutz kann jeder, der die Tafel öffnet, ändern. Mit Schutz gilt: <b>Ansehen kann jeder – ändern nur mit Passwort.</b></p>
+<h3>Aktivieren (verantwortliche Person)</h3>
+<ol>
+<li>⚙ <b>Einstellungen</b> → <b>„Passwortschutz aktivieren …“</b>.</li>
+<li>Passwort zweimal eingeben (mindestens 6 Zeichen) → <b>„Schutz aktivieren“</b>.</li>
+<li>Das Passwort an die Personen weitergeben, die bearbeiten dürfen.</li>
+</ol>
+<figure><img src="img/zentral-einst-schutz.png" style="max-width:78%"><figcaption>Einstellungen: Passwortschutz und Sicherungen</figcaption></figure>
+<h3>Bearbeiten mit Passwort</h3>
+<ul>
+<li>Bei aktivem Schutz zeigt der Knopf oben rechts <b>🔑</b>. Darauf klicken (oder Taste <kbd>L</kbd>, oder einfach „＋ Projekt“ usw.) → Passwort eingeben → <b>„Anmelden“</b>.</li>
+<li>Angemeldet zeigt der Knopf <b>🔓</b>. Klick darauf = <b>abmelden</b>. Nach <b>15 Minuten</b> ohne Bedienung meldet die Tafel automatisch ab.</li>
+<li>Nach einem falschen Passwort wartet die Tafel jedes Mal etwas länger (Schutz gegen Durchprobieren).</li>
+</ul>
+<figure><img src="img/zentral-anmelden.png" style="max-width:55%"></figure>
+<h3>Passwort ändern oder Schutz ausschalten</h3>
+<ul>
+<li>⚙ Einstellungen → <b>„Passwort ändern …“</b> (bisheriges + neues Passwort) bzw. <b>„Schutz ausschalten …“</b>.</li>
+<li>Beides ist <b>nur mit dem gültigen Passwort</b> möglich.</li>
+<li>Das Passwort wird nicht im Klartext gespeichert, sondern nur ein Prüfwert. Ein <b>vergessenes Passwort lässt sich nicht anzeigen</b> – siehe Kapitel 9.</li>
+</ul>
+
+<h2>7. Sicherungen &amp; Wiederherstellen</h2>
+<ul>
+<li>Im Unterordner <code>Sicherungen</code> legt die Tafel jeden Tag automatisch eine Sicherung an (Stand vor der ersten Änderung des Tages); die letzten <b>31</b> bleiben erhalten.</li>
+<li><b>Wiederherstellen:</b> ⚙ Einstellungen → bei der gewünschten Sicherung <b>„Wiederherstellen“</b> (ersetzt den Plan für alle; bei aktivem Schutz nur angemeldet).</li>
+<li><b>Exportieren/Importieren:</b> ⚙ Einstellungen. Der Export enthält keine Passwortdaten. Exporte der Server-Variante können hier importiert werden.</li>
+<li>Ist die Datei beschädigt, zeigt die Tafel eine <b>rote Warnung</b> und ändert nichts, bis eine Sicherung wiederhergestellt ist. Die beschädigte Datei wird aufbewahrt.</li>
+<li><b>Empfehlung:</b> den Ordner <code>X:\Plantafel</code> in die normale Datensicherung der Firma aufnehmen.</li>
+</ul>
+
+<h2>8. Wandbildschirm</h2>
+<ul>
+<li>Verknüpfung für Vollbild ohne Browserleiste (Rechtsklick Desktop → Neu → Verknüpfung), Ziel:
+<pre>"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk "X:\Plantafel\Plantafel.html" --edge-kiosk-type=fullscreen</pre>
+Beenden mit <kbd>Alt</kbd>+<kbd>F4</kbd>. Für den Autostart die Verknüpfung in den Ordner <code>shell:startup</code> legen (<kbd>Windows</kbd>+<kbd>R</kbd>).</li>
+<li>Bei aktivem Passwortschutz ist die Wand automatisch <b>nur Anzeige</b>; geändert wird an den Arbeitsplätzen. Änderungen erscheinen nach ≤ 5 Sekunden.</li>
+<li>Nach dem Start einmal <b>„Öffnen“</b> antippen/anklicken (Ordnerzugriff), sofern der Browser nicht „Bei jedem Besuch zulassen“ anbietet. Taste <kbd>F</kbd> = Wandmodus mit großer Schrift.</li>
+</ul>
+
+<h2 class="pb">9. Wichtig: Grenzen &amp; Sicherheit</h2>
+<div class="box warn"><b>Der Passwortschutz verhindert Änderungen über die Plantafel – er ist aber kein Schutz gegen Personen mit Zugriff auf den Ordner.</b> Wer im Ordner schreiben darf, kann die Datei <code>plantafel.json</code> z.&nbsp;B. mit dem Editor ändern oder löschen. Das liegt in der Natur einer reinen HTML-Lösung ohne Server.</div>
+<ul>
+<li><b>Echten Schutz</b> geben die <b>Ordnerrechte</b> auf dem Server: Schreibrechte für <code>X:\Plantafel</code> nur für die Personen, die bearbeiten dürfen; alle anderen nur Leserechte (die Tafel zeigt bei ihnen dann „Nicht gespeichert!“, falls sie etwas ändern). Am besten beides kombinieren.</li>
+<li><b>Passwort vergessen?</b> Plantafel überall schließen, <code>plantafel.json</code> mit dem Editor öffnen und den Abschnitt <code>"schutz": { … }</code> vollständig löschen (inklusive des Kommas davor), speichern. Danach ist der Schutz aus und kann neu aktiviert werden. Vorher eine Kopie der Datei anlegen.</li>
+<li>Urlaube sind für alle sichtbar – <b>keine Krankheitsgründe</b> eintragen.</li>
+<li>Die Tafel speichert ausschließlich im gewählten Ordner. Es werden keine Daten ins Internet übertragen.</li>
+</ul>
+
+<h2>10. Fehlerbehebung</h2>
+<table>
+<tr><th style="width:38%">Problem</th><th>Lösung</th></tr>
+<tr><td>„Bitte mit Edge oder Chrome öffnen“</td><td>Verknüpfung mit Edge anlegen (Kapitel 3).</td></tr>
+<tr><td>Jeder sieht andere Daten</td><td>Beim ersten Öffnen wurde ein falscher Ordner gewählt: ⚙ Einstellungen → „Anderen Ordner wählen …“ → den Ordner mit <code>Plantafel.html</code> wählen.</td></tr>
+<tr><td>„Laufwerk fehlt“ / „Nicht gespeichert!“</td><td>Netzwerk/Laufwerk prüfen. Die Tafel speichert automatisch nach, sobald es wieder erreichbar ist. Bei fehlenden Schreibrechten: Rechte prüfen lassen.</td></tr>
+<tr><td>Bei jedem Start Frage nach Ordnerzugriff</td><td>Normal (Sicherheitsfunktion des Browsers). Wenn angeboten: „Bei jedem Besuch zulassen“.</td></tr>
+<tr><td>Ich kann nichts ändern</td><td>Schutz aktiv (🔑) → anmelden. Oder die Sperre 🔒 dieses Bildschirms ist an → Taste <kbd>L</kbd>.</td></tr>
+<tr><td>Rote Warnung „Datei nicht lesbar“</td><td>⚙ Einstellungen → letzte Sicherung wiederherstellen.</td></tr>
+</table>
+
+<h2>11. Bedienung kurz</h2>
+<table>
+<tr><th style="width:36%">Aktion</th><th>Maus / Tastatur · Touch</th></tr>
+<tr><td>Details ansehen</td><td>Maus darüber · 1× tippen</td></tr>
+<tr><td>Bearbeiten</td><td>Anklicken · 2× tippen</td></tr>
+<tr><td>Verschieben / Dauer ändern</td><td>Balken ziehen / Rand ziehen</td></tr>
+<tr><td>Neues Projekt / Einsatz / Urlaub</td><td>Knöpfe oben oder <kbd>N</kbd> / <kbd>E</kbd> / <kbd>U</kbd> · in freie Zeile klicken</td></tr>
+<tr><td>Tage / Wochen / Monate</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td></tr>
+<tr><td>Heute · vor/zurück</td><td><kbd>H</kbd> · <kbd>←</kbd> <kbd>→</kbd></td></tr>
+<tr><td>Rückgängig</td><td><kbd>Strg</kbd>+<kbd>Z</kbd> oder „↶ Rückgängig“</td></tr>
+<tr><td>Anmelden / Abmelden (Passwortschutz)</td><td>🔑 / 🔓 oder <kbd>L</kbd></td></tr>
+<tr><td>Wandmodus</td><td><kbd>F</kbd></td></tr>
+</table>
+<p class="foot">Projekt-Plantafel · zentrale Variante (Plantafel.html)</p>
+</body></html>

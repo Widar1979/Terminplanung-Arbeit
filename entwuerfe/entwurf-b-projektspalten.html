@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Entwurf B – Projektspalten</title>
+<script src="common.js"></script>
+<style>
+:root{--bg:#090c12;--panel:#10151f;--line:#28324a;--strong:#62729a;--txt:#eef3fb;--mut:#8d9bb8;--rh:22px;--side:300px;--dl:96px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.3 "Segoe UI",Inter,system-ui,sans-serif;height:100vh;display:flex;overflow:hidden}
+aside{width:var(--side);background:var(--panel);border-right:3px solid var(--strong);display:flex;flex-direction:column}
+aside h1{font-size:19px;margin:0;padding:16px;border-bottom:2px solid var(--strong)}
+.ov{flex:1;overflow:auto;padding:10px}.ovh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:800;margin:8px 4px}
+.card{border:2px solid var(--line);border-left:8px solid;border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;background:#141b29}
+.card:hover{border-color:#8aa0cc}.card .t{display:flex;justify-content:space-between;font-size:12px;font-weight:800}.card .n{font-weight:600;margin:2px 0}
+.card .m{font-size:12px;color:var(--mut)}.pb{height:6px;background:#26304a;border-radius:3px;margin-top:6px;overflow:hidden}.pb div{height:100%}
+.tools{padding:10px;border-top:2px solid var(--strong);display:grid;gap:8px}
+.btn{background:#1b2336;border:2px solid var(--strong);color:var(--txt);padding:10px;border-radius:8px;font-size:15px;cursor:pointer;font-weight:600}
+.btn.pri{background:#2563eb;border-color:#60a5fa}.btn.svc{background:#7c2d12;border-color:#fb923c}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:2px solid var(--strong);background:var(--panel)}
+.top .rng{font-size:18px;font-weight:700}.sp{flex:1}
+.wrap{flex:1;overflow:auto}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:100%}
+th,td{padding:0}
+thead th{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:3px solid var(--strong);border-right:2px solid var(--strong);vertical-align:bottom}
+th.dcol{left:0;z-index:7;width:var(--dl)}
+.ph{height:106px;padding:8px 10px;text-align:left;border-top:8px solid;cursor:pointer;position:relative}
+.ph .id{display:inline-block;font-size:12px;font-weight:800;color:#000;padding:1px 6px;border-radius:4px}
+.ph .n{font-size:15px;font-weight:700;margin:5px 0 2px;line-height:1.15}.ph .k{font-size:12px;color:var(--mut);font-weight:400}
+.ph .st{position:absolute;right:8px;top:8px;width:12px;height:12px;border-radius:50%}
+.th-svc{border-top:8px solid #fb923c;background:#1d140f!important}
+.th-svc .n{color:#fdba74}
+.grouphead th{height:30px;top:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;text-align:center;color:#c7d3ee;border-bottom:2px solid var(--strong)}
+tbody td{height:var(--rh);border-bottom:1px solid var(--line);border-right:2px solid var(--strong);position:relative}
+td.d{position:sticky;left:0;z-index:3;background:var(--panel);font-size:12px;padding:0 8px;color:var(--mut);white-space:nowrap;border-right:3px solid var(--strong)}
+td.d b{color:var(--txt);font-weight:600}
+tr.we td{background:#0c111b}tr.we td.d{background:#0e1320}
+tr.mo td{border-top:3px solid var(--strong)}
+tr.today td{background:#facc1522}tr.today td.d{background:#facc15;color:#000;font-weight:800}tr.today td.d b{color:#000}
+.kwl{position:absolute;right:6px;top:2px;font-size:11px;font-weight:800;color:#9fb3df}
+.blk{position:absolute;left:6px;right:6px;border:2px solid;border-radius:8px;z-index:2;cursor:pointer;overflow:hidden;padding:6px 8px;font-size:12px;font-weight:600}
+.blk:hover{box-shadow:0 0 0 3px #fff6}.blk .pf{position:absolute;left:0;right:0;top:0;opacity:.28;z-index:-1}
+.blk .lbl{position:sticky;top:150px}
+.ms{position:absolute;left:10px;right:10px;z-index:3;background:#000c;border:1.5px solid #fff;border-radius:5px;font-size:11px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:auto;cursor:pointer}
+.sv{position:absolute;left:4px;right:4px;z-index:2;border:2px solid #fb923c;border-radius:6px;background:repeating-linear-gradient(135deg,#7c2d12,#7c2d12 6px,#9a3412 6px,#9a3412 12px);font-size:11.5px;font-weight:700;padding:2px 6px;overflow:hidden;cursor:pointer;line-height:1.2}
+.sv.hoch{border-color:#f87171;box-shadow:0 0 0 2px #f8717166}.sv:hover{box-shadow:0 0 0 3px #fff6}
+.sv small{display:block;font-weight:500;opacity:.85}
+</style></head><body>
+<aside>
+ <h1>🗂️ Projekt-Whiteboard</h1>
+ <div class="ov" id="ov"></div>
+ <div class="tools"><button class="btn pri">＋ Neues Projekt</button><button class="btn svc">＋ Außeneinsatz eintragen</button></div>
+</aside>
+<main>
+ <div class="top"><button class="btn">▲</button><button class="btn">Heute</button><button class="btn">▼</button><span class="rng">26.10. – 20.12.2026 · KW 44–51</span><div class="sp"></div>
+ <button class="btn">Spalten: alle Projekte ▾</button><button class="btn">Raster: Tage ▾</button><button class="btn">⛶ Vollbild</button></div>
+ <div class="wrap" id="wrap"><table id="t"></table></div>
+</main>
+<script>
+const START=new Date(2026,9,26), N=56, RH=22;
+// Übersicht links
+document.getElementById('ov').innerHTML='<div class="ovh">Projektübersicht</div>'+PROJECTS.map(p=>`<div class="card" data-p="${p.id}" style="border-left-color:${p.color}"><div class="t"><span style="color:${p.color}">${p.id}</span><span style="color:${STATUS_COLOR[p.status]}">● ${p.status}</span></div><div class="n">${p.name}</div><div class="m">${fmt(D(p.start))} – ${fmt(D(p.end))} · PL ${p.pl}</div><div class="pb"><div style="width:${p.progress}%;background:${p.color}"></div></div></div>`).join('')
+ +'<div class="ovh" style="margin-top:14px">Außeneinsätze diese Woche</div>'+SERVICES.filter(s=>kw(D(s.date))===kw(TODAY)).map(s=>`<div class="card" data-s="${s.id}" style="border-left-color:#fb923c"><div class="t"><span style="color:#fb923c">🔧 ${s.id}</span><span>${fmt(D(s.date))}</span></div><div class="n">${s.kunde}</div><div class="m">${s.art} · ${s.tech}</div></div>`).join('');
+// Tabelle
+const pw=150, tw=118; let h='<colgroup><col style="width:96px">'+PROJECTS.map(()=>`<col style="width:${pw}px">`).join('')+TECHS.map(()=>`<col style="width:${tw}px">`).join('')+'</colgroup>';
+h+='<thead><tr>'+`<th class="dcol"><div style="padding:8px;font-size:12px;color:var(--mut);text-align:left">Datum</div></th>`
+ +PROJECTS.map(p=>`<th><div class="ph" data-p="${p.id}" style="border-top-color:${p.color}"><span class="st" style="background:${STATUS_COLOR[p.status]}"></span><span class="id" style="background:${p.color}">${p.id}</span><div class="n">${p.name}</div><div class="k">${p.kunde}<br>PL ${p.pl}</div></div></th>`).join('')
+ +TECHS.map(t=>`<th class="th-svc"><div class="ph" style="border-top-color:#fb923c"><span class="id" style="background:#fb923c">🔧 SERVICE</span><div class="n">${t}</div><div class="k">Außeneinsätze</div></div></th>`).join('')+'</tr></thead><tbody>';
+for(let d=0;d<N;d++){ const dt=addDays(START,d);
+  h+=`<tr class="${isWE(dt)?'we':''} ${dt.getDay()===1?'mo':''} ${same(dt,TODAY)?'today':''}"><td class="d">${WD[dt.getDay()]} <b>${fmt(dt)}</b>${dt.getDay()===1?`<span class="kwl">KW${kw(dt)}</span>`:''}</td>`;
+  PROJECTS.forEach((p,i)=>{ h+=`<td id="c${d}_p${i}"></td>`; }); TECHS.forEach((t,i)=>{ h+=`<td id="c${d}_t${i}"></td>`; }); h+='</tr>'; }
+h+='</tbody>'; document.getElementById('t').innerHTML=h;
+const cellH=()=>document.getElementById('c1_p0').getBoundingClientRect().top-document.getElementById('c0_p0').getBoundingClientRect().top;
+const CH=cellH();
+PROJECTS.forEach((p,i)=>{ const s=Math.max(0,diff(START,D(p.start))), e=Math.min(N-1,diff(START,D(p.end)));
+  const td=document.getElementById(`c${s}_p${i}`); const b=document.createElement('div'); b.className='blk'; b.dataset.p=p.id;
+  const H=(e-s+1)*CH-6; Object.assign(b.style,{top:'3px',height:H+'px',background:p.color+'2e',borderColor:p.color});
+  b.innerHTML=`<div class="pf" style="height:${p.progress}%;background:${p.color}"></div><div style="color:${p.color};font-weight:800">${D(p.start)<START?'▲ ':''}${p.id}</div><div>${p.name}</div><div style="color:var(--mut);font-weight:500">${fmt(D(p.start))} – ${fmt(D(p.end))}<br>${p.progress}% erledigt</div>`;
+  td.appendChild(b);
+  p.ms.forEach(m=>{ const di=diff(START,D(m.d)); if(di<0||di>=N) return; const c=document.getElementById(`c${di}_p${i}`); const x=document.createElement('div'); x.className='ms'; x.dataset.p=p.id; x.style.top='1px'; x.textContent='◆ '+m.t; c.appendChild(x); });
+});
+SERVICES.forEach(s=>{ const ti=TECHS.indexOf(s.tech), di=diff(START,D(s.date)); const c=document.getElementById(`c${di}_t${ti}`); if(!c) return;
+  const x=document.createElement('div'); x.className='sv'+(s.prio==='hoch'?' hoch':''); x.dataset.s=s.id; Object.assign(x.style,{top:'2px',height:(s.days*CH-4)+'px'});
+  x.innerHTML=`🔧 ${s.kunde}${s.days>1?`<small>${s.art} · ${s.days} Tage</small>`:''}`; c.appendChild(x); });
+// zu heute scrollen
+const tr=document.querySelector('tr.today'); document.getElementById('wrap').scrollTop=tr.offsetTop-160-CH*3;
+</script></body></html>

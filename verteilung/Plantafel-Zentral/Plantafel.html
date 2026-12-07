@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt-Plantafel</title>
+<!-- Zentrale Variante ohne Server: Daten in plantafel.json im selben Ordner. Erzeugt aus public/ mit tools/build-lokal.js -->
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230a0d14'/><rect x='5' y='8' width='16' height='5' rx='2' fill='%233b82f6'/><rect x='10' y='15' width='17' height='5' rx='2' fill='%2322c55e'/><rect x='7' y='22' width='9' height='5' rx='2' fill='%23fb923c'/></svg>">
+<style>
+:root{
+  --bg:#0a0d14; --panel:#111724; --panel2:#161e2f; --line:#2b3550; --strong:#5d6d92;
+  --txt:#e8eef9; --mut:#8b9ab8; --today:#facc15; --svc:#fb923c; --svcbg:#7c2d12; --svcbg2:#9a3412;
+  --fs:15px; --lab:340px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:var(--fs)/1.3 "Segoe UI",Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-user-select:none;user-select:none}
+body.wall{--fs:19px}
+body.wall header{font-size:15px;flex-wrap:nowrap}
+body.wall #search{width:11em}
+input,select,textarea{-webkit-user-select:text;user-select:text}
+
+/* ---------- Kopfzeile ---------- */
+header{display:flex;align-items:center;gap:6px;padding:10px 12px;background:var(--panel);border-bottom:2px solid var(--strong);flex-wrap:wrap;position:relative;z-index:20}
+h1{font-size:1.3em;margin:0 6px 0 0;white-space:nowrap}
+.btn{background:#1b2336;border:2px solid var(--strong);color:var(--txt);padding:.45em .9em;border-radius:8px;font:inherit;cursor:pointer;min-height:2.6em;display:inline-flex;align-items:center;gap:.3em;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:#8ea6db;background:#212b42}
+.btn:focus-visible{outline:3px solid #7aa2ff;outline-offset:1px}
+.btn.on{background:#2f4b85;border-color:#7aa2ff}
+.btn.pri{background:#2563eb;border-color:#60a5fa;font-weight:600}
+.btn.svcb{background:var(--svcbg);border-color:var(--svc);font-weight:600}
+.btn.absb{background:#0c4a6e;border-color:#38bdf8;font-weight:600}
+.btn.danger{background:#450a0a;border-color:#ef4444}
+.btn.ico{min-width:2.6em;justify-content:center;font-size:1.05em}
+.btn.sm{min-height:2.1em;padding:.25em .7em;font-size:.9em}
+.btn.locked{background:#713f12;border-color:var(--today)}
+.grp{display:flex}.grp .btn{border-radius:0;margin-left:-2px}.grp .btn:first-child{border-radius:8px 0 0 8px;margin:0}.grp .btn:last-child{border-radius:0 8px 8px 0}
+.sp{flex:1}
+#search{background:#0d121d;border:2px solid var(--strong);color:var(--txt);border-radius:8px;padding:.45em .8em;font:inherit;min-height:2.6em;width:7.5em}
+#search:focus{outline:none;border-color:#7aa2ff}
+.kpis{display:flex;gap:6px}
+.kpi{border:2px solid var(--line);border-radius:8px;padding:1px 6px;text-align:center;min-width:3.6em}
+.kpi b{display:block;font-size:1.15em}.kpi span{font-size:.72em;color:var(--mut);white-space:nowrap}
+.live{font-size:1.1em;color:#22c55e;cursor:help}.live.off{color:#ef4444}
+.dd{position:relative}.dd summary{list-style:none}.dd summary::-webkit-details-marker{display:none}
+.ddbox{position:absolute;top:110%;left:0;background:var(--panel2);border:2px solid var(--strong);border-radius:10px;padding:10px 14px;z-index:30;min-width:15em;box-shadow:0 10px 30px #0009}
+.ddbox label{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.ddbox input{width:1.2em;height:1.2em}
+
+/* ---------- Tafel ---------- */
+#board{flex:1;overflow:auto;position:relative;overscroll-behavior:contain}
+#canvas{position:relative}
+.thead{position:sticky;top:0;z-index:12;display:flex;background:var(--panel);border-bottom:2px solid var(--strong)}
+.corner{position:sticky;left:0;z-index:13;width:var(--lab);flex:none;background:var(--panel);border-right:3px solid var(--strong);border-bottom:2px solid var(--strong);margin-bottom:-2px;display:flex;align-items:flex-end;padding:8px 12px;color:var(--mut);font-weight:700}
+.scale{position:relative;flex:none}
+.sc{position:absolute;overflow:clip;white-space:nowrap;border-left:1px solid var(--line)}
+.sc .stk{position:sticky;left:calc(var(--lab) + 8px)}
+.sc.mon{border-left:2px solid var(--strong);border-bottom:1px solid var(--line);padding:4px 8px;font-weight:700}
+.sc.kw{border-left:2px solid var(--strong);border-bottom:1px solid var(--line);padding:3px 6px;font-size:.85em;color:#b8c6e3;font-weight:600}
+.sc.kw.cur{background:#facc1526;color:var(--today)}
+.sc.day{text-align:center;font-size:.72em;color:var(--mut);padding-top:2px;line-height:1.15}
+.sc.day b{display:block;font-size:1.2em;color:var(--txt)}
+.sc.day.we{background:#141b2d}
+.sc.day.hol{background:#3b1220;cursor:help}.sc.day.hol b{color:#fb7185;text-decoration:underline 2px}
+.sc.day.holr{background:#24163a;cursor:help}.sc.day.holr b{color:#d8b4fe;text-decoration:underline dotted 2px}
+.sc[data-hw]{cursor:help}
+.sc.kw.kw-hol{box-shadow:inset 0 -3px 0 #fb7185}.sc.kw.kw-holr{box-shadow:inset 0 -3px 0 #c084fc}
+.hdots{display:inline-flex;gap:3px;margin-left:5px;vertical-align:middle}
+.hdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#fb7185;flex:none}.hdot.r{background:#c084fc}
+.sc.day.mo{border-left:2px solid var(--strong)}
+.sc.day.today{background:var(--today);color:#000}.sc.day.today b{color:#000}
+
+.rows{position:relative}
+.bgcols{position:absolute;top:0;bottom:0;pointer-events:none;z-index:0}
+.bgc{position:absolute;top:0;bottom:0}
+.bgc.we{background:#141b2d}.bgc.hol{background:#2a1220}.bgc.holr{background:#1c1530}
+.bgl{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}.bgl.s{width:2px;background:var(--strong)}
+.nowline{position:absolute;top:0;bottom:0;width:3px;background:var(--today);z-index:6;pointer-events:none;box-shadow:0 0 12px var(--today)}
+
+.row{display:flex;position:relative;border-bottom:1px solid var(--line)}
+.lab{position:sticky;left:0;z-index:8;width:var(--lab);flex:none;background:var(--panel);border-right:3px solid var(--strong);display:flex;align-items:center;gap:10px;padding:4px 12px;cursor:pointer;overflow:hidden}
+.lab:hover{background:#18203200;background:var(--panel2)}
+.lab .sw{width:8px;align-self:stretch;border-radius:3px;flex:none}
+.lab .meta{min-width:0;flex:1}
+.lab .id{font-size:.78em;font-weight:800;color:#000;padding:1px 6px;border-radius:4px;display:inline-block}
+.lab .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab .sub{font-size:.78em;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab .st{font-size:.72em;font-weight:700;padding:2px 7px;border-radius:10px;border:1.5px solid;white-space:nowrap;flex:none}
+.lab .warn{color:#f87171;font-size:.75em;font-weight:800}
+.lab .av{width:2.3em;height:2.3em;border-radius:50%;background:var(--svcbg);border:2px solid var(--svc);display:grid;place-items:center;font-weight:800;font-size:.85em;flex:none}
+.track{position:relative;flex:none;z-index:1}
+.track.drop{background:#fb923c22;outline:2px dashed var(--svc);outline-offset:-2px}
+.sec{position:relative;background:#1a2235;border-top:3px solid var(--strong);border-bottom:2px solid var(--strong);z-index:9}
+.sec span{position:sticky;left:0;display:inline-block;padding:6px 14px;font-weight:800;letter-spacing:.06em;font-size:.82em;text-transform:uppercase;color:#c7d3ee}
+.sec.sec-svc{background:#2a1a10}.sec.sec-svc span{color:#fdba74}
+.sec.sec-abs{background:#0b2233}.sec.sec-abs span{color:#7dd3fc}
+.sec[data-sec]{cursor:pointer}.sec[data-sec]:hover{filter:brightness(1.25)}
+.lab .av.ab{background:#0c4a6e;border-color:#38bdf8}
+.lab .now{font-size:.72em;font-weight:800;color:#000;background:#38bdf8;border-radius:10px;padding:2px 7px;flex:none}
+.empty{position:sticky;left:0;padding:14px 18px;color:var(--mut);font-style:italic}
+
+/* Balken */
+.bar,.svc{position:absolute;border:2px solid;border-radius:7px;display:flex;align-items:center;overflow:clip;cursor:pointer;touch-action:none;white-space:nowrap;font-weight:700}
+body.lock .bar,body.lock .svc{touch-action:auto}
+.bar{color:#fff}
+.bar:hover,.svc:hover{box-shadow:0 0 0 3px #ffffff55;z-index:5}
+.bar .pf{position:absolute;left:0;top:0;bottom:0;opacity:.45;pointer-events:none}
+.bar .txt,.svc .txt{position:sticky;left:calc(var(--lab) + 6px);padding:0 10px;display:flex;align-items:center;gap:8px;z-index:1;pointer-events:none}
+.bar .tag{font-size:.75em;background:#000a;padding:1px 5px;border-radius:4px}
+.bar .pct{opacity:.8;font-weight:500}
+.bar.done{opacity:.5;filter:grayscale(.6)}
+.svc{border-color:var(--svc);background:repeating-linear-gradient(135deg,var(--svcbg),var(--svcbg) 6px,var(--svcbg2) 6px,var(--svcbg2) 12px);font-size:.82em;color:#fff}
+.svc{justify-content:center}
+.svc .txt{position:static;flex:1;min-width:0;height:100%;padding:0 6px;gap:5px;justify-content:center;line-height:1}
+.svc .ico{width:1.15em;height:1.15em;flex:none;display:block}
+.svc .kn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svc.hoch{border-color:#f87171;box-shadow:0 0 0 2px #f8717166}
+.svc.konf{outline:3px dashed #38bdf8;outline-offset:2px}
+.abs{position:absolute;border:2px dashed;border-radius:7px;display:flex;align-items:center;justify-content:center;overflow:clip;cursor:pointer;touch-action:none;white-space:nowrap;font-weight:700;font-size:.82em;color:#e0f2fe}
+body.lock .abs{touch-action:auto}
+.abs:hover{box-shadow:0 0 0 3px #ffffff55;z-index:5}
+.abs .txt{position:sticky;left:calc(var(--lab) + 6px);display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;min-width:0;line-height:1;pointer-events:none}
+.abs .ico{width:1.15em;height:1.15em;flex:none;display:block}
+.abs .kn{overflow:hidden;text-overflow:ellipsis}
+.abs .ini{font-weight:800}
+.svc .pstripe{position:absolute;left:0;top:0;bottom:0;width:5px}
+.hdl{position:absolute;top:0;bottom:0;width:12px;cursor:ew-resize;z-index:2}
+.hdl.l{left:0}.hdl.r{right:0}
+.bar:hover .hdl,.svc:hover .hdl{background:#ffffff30}
+body.lock .hdl{display:none}
+.abs:hover .hdl{background:#ffffff30}
+.dragging{opacity:.85;box-shadow:0 0 0 3px #fff!important;z-index:20!important}
+.ms{position:absolute;width:15px;height:15px;transform:rotate(45deg);background:#fff;border:2px solid #000;z-index:4;cursor:pointer}
+
+/* ---------- Fußzeile ---------- */
+footer{display:flex;gap:14px;padding:6px 14px;white-space:nowrap;overflow:hidden;background:var(--panel);border-top:2px solid var(--strong);font-size:.8em;color:var(--mut);align-items:center;flex-wrap:wrap}
+.lg{display:inline-flex;gap:6px;align-items:center}.lg i{width:18px;height:12px;border-radius:3px;display:inline-block}
+.lg-p{background:linear-gradient(90deg,#3b82f6 50%,#3b82f655 50%);border:1px solid #3b82f6}
+.lg-s{background:repeating-linear-gradient(135deg,var(--svcbg),var(--svcbg) 4px,var(--svcbg2) 4px,var(--svcbg2) 8px);border:1px solid var(--svc)}
+.lg-h{background:var(--svcbg);border:2px solid #f87171}
+.lg-m{width:11px!important;height:11px!important;transform:rotate(45deg);background:#fff}
+.lg-t{width:4px!important;background:var(--today)}
+.lg-a{background:#38bdf82e;border:2px dashed #38bdf8}
+.lg-k{background:var(--svcbg);outline:2px dashed #38bdf8;outline-offset:1px}
+.lg-f{background:#141b2d;border:1px solid var(--line)}
+.lg-hb,.lg-hr{font-size:1.05em;text-decoration:underline 2px;color:#fb7185}.lg-hr{color:#d8b4fe;text-decoration-style:dotted}
+.hmark{position:absolute;top:2px;right:3px;width:9px;height:9px;border-radius:50%;background:#fb7185;border:1.5px solid #000;z-index:2}.hmark.r{background:#c084fc}
+.tip .hhd{font-weight:700;display:flex;align-items:center;gap:8px;margin-top:6px}
+.tip .hreg{color:#b8c6e3;font-size:.92em;margin:2px 0 4px 17px}.tip .hreg i{color:#8fa0bf}
+.tip .hday{margin-top:8px;font-size:.85em;color:#8fa0bf;font-weight:700}
+.absdays{font-size:1.25em;color:#7dd3fc;padding-top:.45em}
+.holhint{color:#f0abfc;margin-top:10px;line-height:1.5}
+
+/* ---------- Tooltip / Hinweise ---------- */
+.tip{position:fixed;z-index:100;max-width:440px;background:#0f1420;border:2px solid #5b6a8a;border-radius:10px;padding:12px 14px;color:#e8eef9;font-size:.93em;box-shadow:0 12px 40px #000a;pointer-events:none;opacity:0;transition:opacity .12s;-webkit-user-select:text;user-select:text}
+.tip.on{opacity:1}
+.tip.pinned{pointer-events:auto}
+.tip .hd{font-weight:700;font-size:1.08em;padding-bottom:8px;margin-bottom:8px;border-bottom:3px solid;display:flex;gap:8px;align-items:center}
+.tip .hd .id{font-size:.75em;padding:2px 6px;border-radius:4px;color:#000;font-weight:800;white-space:nowrap}
+.tip table{border-collapse:collapse}.tip td{padding:2px 10px 2px 0;vertical-align:top}.tip td:first-child{color:#8fa0bf;white-space:nowrap}
+.tip .prog{height:8px;background:#26304a;border-radius:4px;margin-top:10px;overflow:hidden}.tip .prog div{height:100%}
+.tip .foot{font-size:.8em;color:#8fa0bf;margin-top:4px}
+.tip .act{margin-top:8px;font-size:.8em;color:var(--today)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.draginfo{position:fixed;z-index:101;background:#000d;border:2px solid var(--today);color:var(--today);font-weight:800;padding:4px 10px;border-radius:6px;pointer-events:none;display:none}
+.toast{position:fixed;left:50%;bottom:60px;transform:translateX(-50%) translateY(30px);background:var(--panel2);border:2px solid var(--strong);border-radius:10px;padding:10px 16px;z-index:200;opacity:0;transition:.2s;display:flex;gap:14px;align-items:center;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast.err{border-color:#ef4444}
+
+/* ---------- Dialoge ---------- */
+dialog{background:var(--panel);color:var(--txt);border:2px solid var(--strong);border-radius:14px;padding:22px 24px;width:min(860px,95vw);box-shadow:0 30px 80px #000c}
+dialog::backdrop{background:#000b}
+dialog h2{margin:0 0 14px;font-size:1.3em;display:flex;align-items:center;gap:10px}
+dialog h3{margin:0 0 6px;font-size:1em;color:#c7d3ee}
+.fg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 14px}
+.fg label,.fg>div{display:flex;flex-direction:column;gap:4px;font-size:.85em;color:var(--mut)}
+.fg .w2{grid-column:span 2}.fg .w3{grid-column:1/-1}
+.lbl{font-size:1em;color:var(--mut)}
+.fg input:not([type=range]),.fg select,.fg textarea{background:#0b101a;border:2px solid var(--line);color:var(--txt);border-radius:8px;padding:.5em .65em;font:inherit;font-size:1.12em;min-height:2.5em}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:#7aa2ff}
+.fg input[type=range]{height:2.2em;accent-color:#3b82f6}
+.fg input[type=date]{color-scheme:dark}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swatches button{width:2.2em;height:2.2em;border-radius:8px;border:3px solid transparent;cursor:pointer}
+.swatches button.on{border-color:#fff;box-shadow:0 0 0 2px #000 inset}
+.swatches input[type=color]{width:2.6em;height:2.3em;padding:0;border:2px solid var(--line);background:none;border-radius:8px}
+.msrow{display:flex;gap:8px;margin-bottom:6px}
+.msrow input[type=date]{width:12em}.msrow input[type=text]{flex:1}
+.actions{display:flex;gap:10px;margin-top:18px;align-items:center}
+.err{color:#f87171;font-weight:600;min-height:1.2em;margin-top:8px}
+.mut{color:var(--mut);font-size:.85em}
+.fg a.btn{align-self:flex-start}
+.help{display:grid;grid-template-columns:1fr 1fr;gap:24px}.help p{margin:6px 0}
+kbd{background:#1b2336;border:1.5px solid var(--strong);border-bottom-width:3px;border-radius:5px;padding:0 6px;font:inherit;font-size:.85em}
+
+.offline{position:fixed;left:50%;top:90px;transform:translateX(-50%);z-index:300;background:#7f1d1d;border:3px solid #ef4444;color:#fff;font-weight:800;font-size:1.25em;padding:14px 24px;border-radius:12px;text-align:center;box-shadow:0 10px 40px #000c}
+.offline small{font-weight:500;font-size:.75em;opacity:.9}
+
+/* ---------- Rückfrage-Dialog & lokales Speichern ---------- */
+dialog.ask{width:min(620px,94vw)}
+.asktext{line-height:1.5;color:#cbd5e1}.asktext p{margin:6px 0}
+.savebtn{gap:.5em}
+.savebtn .sdot{width:.7em;height:.7em;border-radius:50%;background:#22c55e;display:inline-block}
+.savebtn.dirty{background:#7c2d12;border-color:#fb923c;font-weight:700}
+.savebtn.dirty .sdot{background:#fb923c;box-shadow:0 0 8px #fb923c}
+.savebtn.blocked{background:#7f1d1d;border-color:#ef4444}.savebtn.blocked .sdot{background:#ef4444}
+.lokalbox{border:2px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt);font-size:1.05em}
+.lokalbox h3{margin:0 0 6px}
+.lokalbox .row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.bklist{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
+.bkrow{display:flex;align-items:center;gap:10px;padding:5px 10px;border-bottom:1px solid var(--line)}
+.bkrow:last-child{border-bottom:0}.bkrow .sp{flex:1}
+.startcard{display:grid;gap:12px;margin-top:6px}
+.startopt{border:2px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:14px;align-items:center}
+.startopt p{margin:2px 0;color:var(--mut);font-size:.92em}.startopt b{font-size:1.05em}
+.startopt .btn{flex:none}
+
+</style>
+</head>
+<body>
+<header id="top">
+  <h1>Projekt-Plantafel</h1>
+  <div class="grp" id="zoom">
+    <button class="btn" data-zoom="tag" title="Taste 1">Tage</button><button class="btn" data-zoom="woche" title="Taste 2">Wochen</button><button class="btn" data-zoom="monat" title="Taste 3">Monate</button>
+  </div>
+  <button class="btn" id="prev" title="Pfeil links">◀</button><button class="btn" id="today" title="Taste H">Heute</button><button class="btn" id="next" title="Pfeil rechts">▶</button>
+  <input id="search" type="search" placeholder="Suchen …" title="Suchen (Taste /)" autocomplete="off">
+  <details class="dd" id="filter"><summary class="btn">Filter ▾</summary><div class="ddbox" id="filterbox"></div></details>
+  <div class="sp"></div>
+  <div class="kpis" id="kpis"></div>
+  <span id="live" class="live off" title="Verbindung zum Server: getrennt">●</span>
+  <button class="btn savebtn" id="saveBtn" hidden title="Speichern (Strg+S)"><span class="sdot"></span>Speichern</button>
+  <button class="btn ico" id="lock" title="Bearbeitung sperren/entsperren (L)">🔓</button>
+  <button class="btn ico" id="wall" title="Wandmodus: Vollbild + große Schrift (F)">⛶</button>
+  <button class="btn ico" id="settings" title="Einstellungen">⚙</button>
+  <button class="btn ico" id="help" title="Hilfe & Tastenkürzel (?)">?</button>
+  <button class="btn pri" id="newP" title="Taste N">＋ Projekt</button>
+  <button class="btn svcb" id="newS" title="Neuer Außeneinsatz (Taste E)">＋ Einsatz</button>
+  <button class="btn absb" id="newA" title="Taste U">＋ Urlaub</button>
+</header>
+
+<div id="board"><div id="canvas"></div></div>
+
+<footer>
+  <span class="lg"><i class="lg-p"></i>Projekt (Füllung = Fortschritt)</span>
+  <span class="lg"><i class="lg-s"></i>Einsatz</span>
+  <span class="lg"><i class="lg-h"></i>dringend</span>
+  <span class="lg"><i class="lg-a"></i>Urlaub</span>
+  <span class="lg"><i class="lg-k"></i>Techniker abwesend</span>
+  <span class="lg"><i class="lg-m"></i>Meilenstein</span>
+  <span class="lg"><i class="lg-t"></i>Heute</span>
+  <span class="lg"><i class="lg-f"></i>Wochenende</span>
+  <span class="lg"><b class="lg-hb">1</b>Feiertag</span>
+  <span class="lg"><b class="lg-hr">6</b>Feiertag regional</span>
+  <span class="sp"></span>
+  <span id="hint">Ziehen = verschieben · Rand ziehen = Laufzeit ändern · Klick = bearbeiten · Strg+Z = rückgängig</span>
+</footer>
+
+<div id="lokalWarn" class="offline" hidden></div>
+<div id="offline" class="offline" hidden>⚠ Keine Verbindung zum Plantafel-Server – Änderungen sind gerade nicht möglich.<br><small>Die Verbindung wird automatisch wiederhergestellt. Bleibt diese Meldung länger stehen: „Plantafel neu starten“ ausführen.</small></div>
+<div id="tip" class="tip"></div>
+<div id="dragInfo" class="draginfo"></div>
+<div id="toast" class="toast"></div>
+
+<!-- Projekt-Dialog -->
+<dialog id="dlgP">
+  <form id="formP">
+    <h2 id="dlgPTitle">Projekt</h2>
+    <div class="fg">
+      <label>Projektnummer<input name="nr" required maxlength="30"></label>
+      <label class="w2">Projektname<input name="name" required maxlength="120"></label>
+      <label>Kunde<input name="kunde" maxlength="120"></label>
+      <label class="w2">Ort / Adresse<input name="ort" maxlength="200"></label>
+      <label>Projektleitung<input name="pl" maxlength="80" list="dlPeople"></label>
+      <label>Start<input name="start" type="date" required></label>
+      <label>Ende<input name="end" type="date" required></label>
+      <label>Status<select name="status"><option>geplant</option><option>läuft</option><option>kritisch</option><option>abgeschlossen</option></select></label>
+      <label class="w2">Fortschritt: <b id="progVal">0 %</b><input name="progress" type="range" min="0" max="100" step="5"></label>
+      <label class="w3">Team (mit Komma trennen)<input name="team" maxlength="600" placeholder="z. B. T. Becker, L. Hoffmann"></label>
+      <div class="w3"><span class="lbl">Farbe</span><div id="swatches" class="swatches"></div></div>
+      <div class="w3"><span class="lbl">Meilensteine</span><div id="msList"></div><button type="button" class="btn sm" id="msAdd">＋ Meilenstein</button></div>
+      <label class="w3">Hinweis<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <div class="err" id="errP"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delP">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" value="cancel" data-close>Abbrechen</button>
+      <button type="button" class="btn pri" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Außeneinsatz-Dialog -->
+<dialog id="dlgS">
+  <form id="formS">
+    <h2 id="dlgSTitle">Außeneinsatz</h2>
+    <div class="fg">
+      <label>Art<input name="art" list="dlArt" maxlength="80" required></label>
+      <label>Kunde<input name="kunde" maxlength="120" required></label>
+      <label>Adresse<input name="ort" maxlength="200"></label>
+      <label>Techniker<input name="tech" list="dlTech" maxlength="80" required></label>
+      <label>Datum<input name="date" type="date" required></label>
+      <label>Dauer (Tage)<input name="days" type="number" min="1" max="60" required></label>
+      <label>Priorität<select name="prio"><option value="normal">normal</option><option value="hoch">hoch</option></select></label>
+      <label class="w2">Gehört zu Projekt (optional)<select name="projekt" id="selProj"></select></label>
+      <label class="w3">Bemerkung<textarea name="note" rows="2" maxlength="1000"></textarea></label>
+    </div>
+    <div class="holhint" id="holHintS"></div>
+    <div class="err" id="errS"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delS">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-close>Abbrechen</button>
+      <button type="button" class="btn svcb" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Urlaub / Abwesenheit -->
+<dialog id="dlgA">
+  <form id="formA">
+    <h2 id="dlgATitle">Urlaub eintragen</h2>
+    <div class="fg">
+      <label>Mitarbeiter<input name="person" list="dlEmp" maxlength="80" required></label>
+      <label>Art<select name="art"><option>Urlaub</option><option>Überstundenabbau</option><option>Schulung</option><option>Sonstige Abwesenheit</option></select></label>
+      <div><span class="lbl">Dauer</span><b id="absDays" class="absdays">–</b></div>
+      <label>Von<input name="start" type="date" required></label>
+      <label>Bis (einschließlich)<input name="end" type="date" required></label>
+      <div></div>
+      <label class="w3">Bemerkung (optional – erscheint auf der Tafel, keine Gesundheitsdaten eintragen)<input name="note" maxlength="500"></label>
+    </div>
+    <div class="holhint" id="absHint"></div>
+    <div class="err" id="errA"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="delA">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-close>Abbrechen</button>
+      <button type="button" class="btn absb" data-save>Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Rückfrage -->
+<dialog id="dlgAsk" class="ask">
+  <h2 id="askTitle"></h2>
+  <div id="askText" class="asktext"></div>
+  <div class="actions" id="askBtns"></div>
+</dialog>
+
+<!-- Einstellungen -->
+<dialog id="dlgSet">
+  <form id="formSet">
+    <h2>Einstellungen</h2>
+    <div class="fg">
+      <label class="w2" style="grid-column:1/span 1">Servicetechniker (einer pro Zeile, Reihenfolge = Anzeige)<textarea name="techs" rows="7"></textarea></label>
+      <label class="w2">Mitarbeiter für die Urlaubsplanung (einer pro Zeile, Reihenfolge = Anzeige)<textarea name="employees" rows="7"></textarea></label>
+      <label>Nach Inaktivität zurück zu „Heute“ (Minuten, 0 = aus)<input name="idle" type="number" min="0" max="240"></label>
+      <label>Sperre beim Start dieses Bildschirms<select name="lockStart"><option value="0">entsperrt</option><option value="1">gesperrt</option></select></label>
+      <div id="serverExport"><span class="lbl">Daten</span><a class="btn sm" href="/api/data" download="plantafel-export.json">Export (JSON)</a></div>
+      <div class="w3" id="lokalSet" hidden></div>
+    </div>
+    <p class="mut">Techniker- und Mitarbeiterliste gelten für alle Bildschirme. Inaktivität und Sperre gelten nur für diesen Bildschirm/Browser.</p>
+    <div class="actions"><span class="sp"></span><button type="button" class="btn" data-close>Abbrechen</button><button type="button" class="btn pri" data-save>Speichern</button></div>
+  </form>
+</dialog>
+
+<!-- Hilfe -->
+<dialog id="dlgHelp">
+  <h2>Bedienung</h2>
+  <div class="help">
+    <div><h3>Maus / Touch</h3>
+      <p><b>Überfahren</b> (Touch: einmal tippen) – Details anzeigen</p>
+      <p><b>Klick</b> (Touch: zweimal tippen) – Projekt/Einsatz bearbeiten</p>
+      <p><b>Balken ziehen</b> – verschieben (Einsätze auch auf anderen Techniker)</p>
+      <p><b>Linken/rechten Rand ziehen</b> – Beginn/Ende bzw. Dauer ändern</p>
+      <p><b>Klick in freie Techniker-Zeile</b> – neuer Einsatz an diesem Tag</p>
+      <p><b>Klick in freie Urlaubs-Zeile</b> – Urlaub ab diesem Tag eintragen</p>
+      <p><b>Klick auf Bereichsüberschrift</b> – Bereich ein-/ausklappen</p>
+      <p><b>Strg + Mausrad</b> – Zoom · <b>Mausrad</b> – hoch/runter · <b>Shift + Mausrad</b> – vor/zurück</p>
+    </div>
+    <div><h3>Tastatur</h3>
+      <p><kbd>←</kbd> <kbd>→</kbd> eine Woche (mit <kbd>Shift</kbd> ein Monat)</p>
+      <p><kbd>H</kbd> Heute · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Tage / Wochen / Monate</p>
+      <p><kbd>N</kbd> neues Projekt · <kbd>E</kbd> neuer Außeneinsatz · <kbd>U</kbd> Urlaub</p>
+      <p><kbd>/</kbd> Suche · <kbd>L</kbd> Sperre an/aus · <kbd>F</kbd> Wandmodus</p>
+      <p><kbd>Strg</kbd>+<kbd>Z</kbd> letzte Änderung rückgängig · <kbd>Esc</kbd> schließen</p>
+    </div>
+  </div>
+  <p class="mut">🔒 Gesperrt: Nichts lässt sich versehentlich verschieben – sinnvoll für den Wandbildschirm mit Touch.</p>
+  <div class="actions"><span class="sp"></span><button class="btn pri" data-close>OK</button></div>
+</dialog>
+
+<datalist id="dlTech"></datalist>
+<datalist id="dlPeople"></datalist>
+<datalist id="dlEmp"></datalist>
+<datalist id="dlArt"><option>Wartung</option><option>Störungsbehebung</option><option>Prüfung DGUV V3</option><option>Inbetriebnahme</option><option>Notdienst</option><option>Reparatur</option><option>Beratung vor Ort</option></datalist>
+
+<script>window.PLANTAFEL_LOKAL = true;</script>
+<script>
+'use strict';
+/* =====================================================================
+   Projekt-Plantafel – zentrale Variante ohne Server
+   - Plantafel.html und plantafel.json liegen im selben Ordner auf einem zentralen Laufwerk
+   - jeder öffnet die HTML-Datei über eine Verknüpfung (Edge/Chrome)
+   - Speichern automatisch; Änderungen mehrerer Personen werden pro Eintrag zusammengeführt
+   - Änderungen anderer werden alle 5 Sekunden nachgeladen
+   - Passwortschutz (optional): ansehen darf jeder, ändern nur mit Passwort
+   - Datei beim Start nicht lesbar  ->  es wird NIE gespeichert (rote Warnung)
+   ===================================================================== */
+const LOKAL = (() => {
+  const L = {};
+  const TEST_OPFS = /[?&]test-opfs\b/.test(location.search);   // nur für automatische Tests
+  const FILE = 'plantafel.json', BK_DIR = 'Sicherungen', BK_MAX = 31;
+  const POLL_MS = TEST_OPFS ? 1500 : 5000, SAVE_DELAY = 600, RETRY_MS = 10000, RELOCK_MIN = 15, ITER = 150000;
+  let dir = null;            // Ordner auf dem Laufwerk
+  let base = null;           // Stand der Datei beim letzten Laden/Speichern
+  let baseText = null;       // genauer Dateiinhalt beim letzten Laden/Speichern (Inhalt statt Zeitstempel vergleichen)
+  let guards = [];           // zuletzt gespeicherte Änderungen – Nachkontrolle gegen gleichzeitiges Überschreiben
+  let started = false, blocked = false, blockReason = '';
+  let saving = false, saveAgain = false, saveT = 0, state = 'init', stateInfo = '';
+  let unlocked = false, lastTouch = Date.now(), wrong = 0, parseFails = 0, readFails = 0;
+
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+  const EMPTY = () => ({ version: 1, techs: [], employees: [], projects: [], services: [], absences: [] });
+  const clone = x => JSON.parse(JSON.stringify(x));
+  const content = d => JSON.stringify([d.techs, d.employees, d.projects, d.services, d.absences, d.schutz || null]);
+  const todayStr = () => ds(localToday());
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  L.dirty = () => started && !blocked && !!base && content(DB) !== content(base);
+
+  /* ---------- Pfad dieser Datei (zur Anzeige: in welchem Ordner liegen die Daten?) ---------- */
+  const selfName = () => location.protocol === 'file:' ? decodeURIComponent(location.pathname.split('/').pop()) : '';
+  function selfFolder() {
+    if (location.protocol !== 'file:') return '';
+    let p = decodeURIComponent(location.pathname);
+    if (location.host) p = '//' + location.host + p;                 // \\server\freigabe\...
+    p = p.replace(/^\/([A-Za-z]:)/, '$1').replace(/\//g, '\\');
+    return p.slice(0, p.lastIndexOf('\\'));
+  }
+
+  /* ---------- IndexedDB: gewählten Ordner merken ---------- */
+  function idb() {
+    return new Promise((ok, fail) => {
+      const r = indexedDB.open('plantafel-lokal', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+    });
+  }
+  async function idbDo(fn, rw) {
+    const db = await idb();
+    return new Promise((ok, fail) => {
+      const tx = db.transaction('kv', rw ? 'readwrite' : 'readonly'), req = fn(tx.objectStore('kv'));
+      tx.oncomplete = () => ok(req && req.result); tx.onerror = () => fail(tx.error);
+    });
+  }
+  const idbGet = k => idbDo(s => s.get(k));
+  const idbSet = (k, v) => idbDo(s => s.put(v, k), true);
+
+  /* ---------- Prüfen & Vervollständigen (wie im Server) ---------- */
+  function parse(text) {
+    const d = JSON.parse(text);
+    if (!d || !Array.isArray(d.projects)) throw new Error('Die Datei ist keine Plantafel-Datei');
+    return d;
+  }
+  function normalize(d) {
+    d.version ||= 1; d.techs ||= []; d.projects ||= []; d.services ||= []; d.absences ||= [];
+    if (!Array.isArray(d.employees)) {
+      const n = [...d.techs];
+      d.projects.forEach(p => [p.pl, ...(p.team || [])].forEach(x => { if (x && !n.includes(x)) n.push(x); }));
+      d.employees = n;
+    }
+    return d;
+  }
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const str = (v, max = 300) => (v == null ? '' : String(v)).slice(0, max).trim();
+  function cleanProject(p) {
+    const o = {
+      uid: str(p.uid, 40) || uid(), nr: str(p.nr, 30), name: str(p.name, 120), kunde: str(p.kunde, 120), ort: str(p.ort, 200),
+      pl: str(p.pl, 80), start: str(p.start, 10), end: str(p.end, 10),
+      color: /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : '#3b82f6',
+      status: ['geplant', 'läuft', 'kritisch', 'abgeschlossen'].includes(p.status) ? p.status : 'geplant',
+      progress: Math.max(0, Math.min(100, Math.round(Number(p.progress) || 0))),
+      team: Array.isArray(p.team) ? p.team.map(t => str(t, 80)).filter(Boolean).slice(0, 30) : [],
+      ms: Array.isArray(p.ms) ? p.ms.filter(m => m && DATE.test(m.d)).map(m => ({ d: m.d, t: str(m.t, 120) })).slice(0, 30) : [],
+      note: str(p.note, 1000),
+    };
+    if (!o.name) throw new Error('Projektname fehlt');
+    if (!DATE.test(o.start) || !DATE.test(o.end)) throw new Error('Start- oder Enddatum ungültig');
+    if (o.end < o.start) throw new Error('Ende liegt vor dem Start');
+    return o;
+  }
+  function cleanService(s) {
+    const o = {
+      uid: str(s.uid, 40) || uid(), nr: str(s.nr, 30), art: str(s.art, 80) || 'Einsatz', kunde: str(s.kunde, 120), ort: str(s.ort, 200),
+      tech: str(s.tech, 80), date: str(s.date, 10), days: Math.max(1, Math.min(60, Math.round(Number(s.days) || 1))),
+      prio: s.prio === 'hoch' ? 'hoch' : 'normal', projekt: str(s.projekt, 40), note: str(s.note, 1000),
+    };
+    if (!o.kunde) throw new Error('Kunde fehlt');
+    if (!DATE.test(o.date)) throw new Error('Datum ungültig');
+    if (!o.tech) throw new Error('Techniker fehlt');
+    return o;
+  }
+  const ABS_ARTEN = ['Urlaub', 'Überstundenabbau', 'Schulung', 'Sonstige Abwesenheit'];
+  function cleanAbsence(a) {
+    const o = { uid: str(a.uid, 40) || uid(), person: str(a.person, 80), art: ABS_ARTEN.includes(a.art) ? a.art : 'Urlaub',
+      start: str(a.start, 10), end: str(a.end, 10), note: str(a.note, 500) };
+    if (!o.person) throw new Error('Mitarbeiter fehlt');
+    if (!DATE.test(o.start) || !DATE.test(o.end)) throw new Error('Von- oder Bis-Datum ungültig');
+    if (o.end < o.start) throw new Error('„Bis“ liegt vor „Von“');
+    return o;
+  }
+  const upsert = (arr, o) => { const i = arr.findIndex(x => x.uid === o.uid); if (i >= 0) arr[i] = o; else arr.push(o); };
+
+  /* ---------- Änderungen ermitteln und zusammenführen (mehrere Personen) ---------- */
+  const COLS = ['projects', 'services', 'absences'], LISTS = ['techs', 'employees'];
+  // Was wurde lokal gegenüber dem Stand b geändert?
+  function diff(b, l) {
+    const ops = { col: {}, lists: {}, schutz: undefined, n: 0 };
+    for (const k of COLS) {
+      const bm = new Map(b[k].map(x => [x.uid, JSON.stringify(x)])), lm = new Map(l[k].map(x => [x.uid, x]));
+      const up = [], del = [];
+      for (const [u, x] of lm) if (bm.get(u) !== JSON.stringify(x)) up.push(clone(x));
+      for (const u of bm.keys()) if (!lm.has(u)) del.push(u);
+      ops.col[k] = { up, del }; ops.n += up.length + del.length;
+    }
+    for (const k of LISTS) {
+      const same = JSON.stringify(b[k]) === JSON.stringify(l[k]);
+      ops.lists[k] = same ? null : { add: l[k].filter(x => !b[k].includes(x)), rem: b[k].filter(x => !l[k].includes(x)), list: l[k].slice(), base: b[k].slice() };
+      if (!same) ops.n++;
+    }
+    if (JSON.stringify(b.schutz || null) !== JSON.stringify(l.schutz || null)) { ops.schutz = l.schutz ? clone(l.schutz) : null; ops.n++; }
+    return ops;
+  }
+  // Lokale Änderungen auf den aktuellen Stand r der Datei anwenden
+  function apply(r, ops, b) {
+    const out = clone(r), conflicts = [];
+    for (const k of COLS) {
+      const { up, del } = ops.col[k];
+      for (const x of up) {
+        const i = out[k].findIndex(y => y.uid === x.uid), bx = b[k].find(y => y.uid === x.uid);
+        if (i >= 0 && bx && JSON.stringify(out[k][i]) !== JSON.stringify(bx) && JSON.stringify(out[k][i]) !== JSON.stringify(x))
+          conflicts.push(x.name || x.kunde || x.person || x.nr || 'Eintrag');
+        if (k === 'services' && !bx && out.services.some(s => s.uid !== x.uid && s.nr === x.nr))   // Einsatznummer schon vergeben
+          x.nr = 'S-' + (out.services.reduce((m, s) => Math.max(m, Number((s.nr || '').replace(/\D/g, '')) || 0), 1000) + 1);
+        if (i >= 0) out[k][i] = x; else out[k].push(x);
+      }
+      if (del.length) out[k] = out[k].filter(y => !del.includes(y.uid));
+    }
+    for (const k of LISTS) {
+      const o = ops.lists[k]; if (!o) continue;
+      if (JSON.stringify(out[k]) === JSON.stringify(o.base)) out[k] = o.list.slice();       // niemand sonst hat geändert
+      else { out[k] = out[k].filter(x => !o.rem.includes(x)); for (const x of o.add) if (!out[k].includes(x)) out[k].push(x); }
+    }
+    if (ops.schutz !== undefined) { if (ops.schutz) out.schutz = ops.schutz; else delete out.schutz; }
+    out.version = Math.max(r.version || 0, DB.version || 0) + 1; out.updated = new Date().toISOString();
+    return { out, conflicts };
+  }
+
+  // Wurden eigene, gerade gespeicherte Änderungen von einer gleichzeitigen fremden Speicherung wieder
+  // auf den alten Stand zurückgesetzt? Dann diese Änderungen erneut einspielen. (Bewusste spätere
+  // Änderungen anderer erkennt man daran, dass der Eintrag NICHT dem alten Stand entspricht – die bleiben.)
+  const GUARD_MS = 20000;
+  function lostChanges(remote) {
+    const lost = { col: {}, lists: {}, schutz: undefined, n: 0 }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    guards = guards.filter(g => Date.now() - g.t < GUARD_MS);
+    for (const k of COLS) lost.col[k] = { up: [], del: [] };
+    for (const g of guards) {
+      for (const k of COLS) {
+        for (const x of g.ops.col[k].up) {
+          const r = remote[k].find(y => y.uid === x.uid), bx = g.base[k].find(y => y.uid === x.uid);
+          if ((!r && !bx) || (r && bx && same(r, bx) && !same(r, x))) { lost.col[k].up.push(x); lost.n++; }
+        }
+        for (const u of g.ops.col[k].del) {
+          const r = remote[k].find(y => y.uid === u), bx = g.base[k].find(y => y.uid === u);
+          if (r && bx && same(r, bx)) { lost.col[k].del.push(u); lost.n++; }
+        }
+      }
+      for (const k of LISTS) {
+        const o = g.ops.lists[k]; if (!o) continue;
+        const add = o.add.filter(x => !remote[k].includes(x)), rem = o.rem.filter(x => remote[k].includes(x));
+        if (add.length || rem.length) { lost.lists[k] = { add, rem, list: o.list, base: null }; lost.n++; }
+      }
+      if (g.ops.schutz !== undefined && same(remote.schutz || null, g.base.schutz || null)) { lost.schutz = g.ops.schutz; lost.n++; }
+    }
+    return lost;
+  }
+
+  /* ---------- Passwortschutz ---------- */
+  const b64e = u8 => btoa(String.fromCharCode(...u8));
+  const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function hashPw(pw, salt, iter) {
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64d(salt), iterations: iter }, key, 256);
+    return b64e(new Uint8Array(bits));
+  }
+  const prot = () => !!(started && DB && DB.schutz && DB.schutz.aktiv);
+  L.protectionActive = prot;
+  L.needsLogin = () => prot() && !unlocked;
+  const canEdit = () => !L.needsLogin();
+  async function verify(pw) {
+    if (wrong) await sleep(Math.min(8000, 500 * 2 ** wrong));          // Bremse gegen Durchprobieren
+    const ok = (await hashPw(pw, DB.schutz.salt, DB.schutz.iter)) === DB.schutz.hash;
+    wrong = ok ? 0 : wrong + 1;
+    return ok;
+  }
+  async function newProtection(pw) {
+    const salt = b64e(crypto.getRandomValues(new Uint8Array(16)));
+    return { aktiv: true, salt, iter: ITER, hash: await hashPw(pw, salt, ITER), seit: new Date().toISOString() };
+  }
+  // Fenster mit Passwortfeldern; validate liefert Fehlertext oder null
+  function pwDialog({ title, text, fields, okLabel, validate }) {
+    return new Promise(done => {
+      const d = document.createElement('dialog'); d.className = 'ask';
+      d.innerHTML = `<h2>${esc(title)}</h2><div class="asktext">${text}</div>
+        <div class="fg" style="grid-template-columns:1fr;margin-top:10px">${fields.map(f => `<label>${esc(f)}<input type="password" autocomplete="new-password"></label>`).join('')}</div>
+        <div class="err"></div><div class="actions"><span class="sp"></span><button type="button" class="btn" data-x>Abbrechen</button><button type="button" class="btn pri" data-ok>${esc(okLabel)}</button></div>`;
+      document.body.appendChild(d);
+      const inputs = [...d.querySelectorAll('input')], err = d.querySelector('.err'), okBtn = d.querySelector('[data-ok]');
+      const end = v => { d.close(); d.remove(); done(v); };
+      const go = async () => {
+        okBtn.disabled = true; err.textContent = 'Wird geprüft …';
+        const vals = inputs.map(i => i.value), e = validate ? await validate(vals) : null;
+        okBtn.disabled = false;
+        if (e) { err.textContent = e; inputs.forEach(i => { i.value = ''; }); inputs[0].focus(); return; }
+        end(vals);
+      };
+      d.querySelector('[data-x]').onclick = () => end(null);
+      d.oncancel = e => { e.preventDefault(); end(null); };
+      okBtn.onclick = go;
+      inputs.forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } }));
+      d.showModal(); inputs[0].focus();
+    });
+  }
+  L.login = async () => {
+    if (!prot()) return true;
+    const r = await pwDialog({ title: 'Anmelden zum Bearbeiten', okLabel: 'Anmelden', fields: ['Passwort'],
+      text: 'Die Plantafel ist schreibgeschützt. Ansehen kann jeder – zum Ändern bitte das Passwort eingeben.',
+      validate: async ([p]) => (await verify(p)) ? null : 'Falsches Passwort.' });
+    if (!r) return false;
+    unlocked = true; lastTouch = Date.now(); updateButtons(); render();
+    toast(`🔓 Bearbeiten freigegeben – automatische Abmeldung nach ${RELOCK_MIN} Minuten ohne Bedienung`);
+    return true;
+  };
+  L.logout = (why) => { unlocked = false; hideTip(); updateButtons(); render(); toast(why || '🔑 Abgemeldet – nur noch Ansicht'); };
+  ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { lastTouch = Date.now(); }, true));
+  setInterval(() => {
+    if (unlocked && prot() && Date.now() - lastTouch > RELOCK_MIN * 60000 && !document.querySelector('dialog[open]'))
+      L.logout('🔑 Automatisch abgemeldet (keine Bedienung) – nur noch Ansicht');
+  }, 30000);
+
+  async function protActivate() {
+    if (prot()) return;
+    const r = await pwDialog({ title: 'Passwortschutz aktivieren', okLabel: 'Schutz aktivieren',
+      fields: ['Neues Passwort (mindestens 6 Zeichen)', 'Passwort wiederholen'],
+      text: `Danach kann jeder die Plantafel <b>ansehen</b>, aber nur mit diesem Passwort <b>ändern</b>.
+        Ausschalten oder ändern kann den Schutz nur, wer das Passwort kennt.<br><br>
+        <b>Passwort gut aufbewahren</b> – es kann nicht wiederhergestellt werden.`,
+      validate: async ([a, b]) => a.length < 6 ? 'Mindestens 6 Zeichen.' : a !== b ? 'Die beiden Eingaben stimmen nicht überein.' : null });
+    if (!r) return;
+    DB.schutz = await newProtection(r[0]); unlocked = true; lastTouch = Date.now();
+    changed(true); updateButtons(); render(); renderSettingsSoon();
+    toast('🔑 Passwortschutz aktiviert – Sie sind angemeldet');
+  }
+  async function protChange() {
+    const r = await pwDialog({ title: 'Passwort ändern', okLabel: 'Passwort ändern',
+      fields: ['Bisheriges Passwort', 'Neues Passwort (mindestens 6 Zeichen)', 'Neues Passwort wiederholen'], text: '',
+      validate: async ([o, a, b]) => !(await verify(o)) ? 'Das bisherige Passwort ist falsch.' : a.length < 6 ? 'Das neue Passwort braucht mindestens 6 Zeichen.' : a !== b ? 'Die neuen Passwörter stimmen nicht überein.' : null });
+    if (!r) return;
+    DB.schutz = await newProtection(r[1]); unlocked = true;
+    changed(true); renderSettingsSoon(); toast('🔑 Passwort geändert');
+  }
+  async function protOff() {
+    const r = await pwDialog({ title: 'Passwortschutz ausschalten', okLabel: 'Schutz ausschalten', fields: ['Passwort'],
+      text: 'Danach kann wieder jeder die Plantafel ändern.',
+      validate: async ([p]) => (await verify(p)) ? null : 'Falsches Passwort – der Schutz bleibt aktiv.' });
+    if (!r) return;
+    delete DB.schutz; unlocked = false;
+    changed(true); updateButtons(); render(); renderSettingsSoon(); toast('Passwortschutz ausgeschaltet');
+  }
+
+  /* ---------- Ersatz für die Server-Schnittstelle ---------- */
+  L.api = async (method, url, body) => {
+    if (method === 'GET' && url === '/api/data') return DB;
+    if (!started) throw new Error('Die Plantafel ist noch nicht geöffnet');
+    if (blocked) throw new Error('Bearbeiten nicht möglich – ' + blockReason);
+    if (!canEdit()) throw new Error('Schreibgeschützt – zum Bearbeiten mit 🔑 anmelden');
+    let m, out;
+    if (url === '/api/projects' && method === 'POST') { out = cleanProject(body); upsert(DB.projects, out); }
+    else if ((m = url.match(/^\/api\/projects\/(.+)$/)) && method === 'DELETE') {
+      DB.projects = DB.projects.filter(x => x.uid !== m[1]); DB.services.forEach(s => { if (s.projekt === m[1]) s.projekt = ''; }); out = { ok: true };
+    }
+    else if (url === '/api/services' && method === 'POST') {
+      out = cleanService(body);
+      if (!out.nr) out.nr = 'S-' + (DB.services.reduce((x, s) => Math.max(x, Number((s.nr || '').replace(/\D/g, '')) || 0), 1000) + 1);
+      upsert(DB.services, out); if (!DB.techs.includes(out.tech)) DB.techs.push(out.tech);
+    }
+    else if ((m = url.match(/^\/api\/services\/(.+)$/)) && method === 'DELETE') { DB.services = DB.services.filter(x => x.uid !== m[1]); out = { ok: true }; }
+    else if (url === '/api/absences' && method === 'POST') {
+      out = cleanAbsence(body); upsert(DB.absences, out); if (!DB.employees.includes(out.person)) DB.employees.push(out.person);
+    }
+    else if ((m = url.match(/^\/api\/absences\/(.+)$/)) && method === 'DELETE') { DB.absences = DB.absences.filter(x => x.uid !== m[1]); out = { ok: true }; }
+    else if (url === '/api/techs' && method === 'PUT') { DB.techs = [...new Set(body.techs.map(t => str(t, 80)).filter(Boolean))]; out = DB.techs; }
+    else if (url === '/api/employees' && method === 'PUT') { DB.employees = [...new Set(body.employees.map(t => str(t, 80)).filter(Boolean))]; out = DB.employees; }
+    else throw new Error('Unbekannte Aktion');
+    DB.version = (DB.version || 0) + 1; DB.updated = new Date().toISOString();
+    setTimeout(() => changed(), 0);
+    return clone(out);
+  };
+
+  /* ---------- Anzeige oben rechts ---------- */
+  function setState(s, info = '') { state = s; stateInfo = info; indicator(); }
+  function indicator() {
+    const b = $('#saveBtn'); if (!b) return;
+    b.hidden = false;
+    const t = { init: 'Öffnen …', ok: 'Gespeichert', pending: 'Speichert …', saving: 'Speichert …', error: 'Nicht gespeichert!', offline: 'Laufwerk fehlt', blocked: 'Gesperrt' };
+    const s = blocked ? 'blocked' : (state === 'ok' && L.dirty()) ? 'pending' : state;
+    b.lastChild.textContent = t[s] || s;
+    b.classList.toggle('dirty', s === 'pending' || s === 'saving');
+    b.classList.toggle('blocked', ['error', 'offline', 'blocked'].includes(s));
+    b.title = blocked ? 'Speichern gesperrt: ' + blockReason
+      : s === 'error' ? 'Speichern fehlgeschlagen (' + stateInfo + ') – neuer Versuch läuft automatisch. Klicken = jetzt erneut versuchen.'
+      : s === 'offline' ? 'Das Laufwerk ist gerade nicht erreichbar – Änderungen werden gespeichert, sobald es wieder da ist.'
+      : 'Speichert automatisch' + (dir ? ` · Ordner „${dir.name}“` : '');
+  }
+  function warn(htmlText) { const w = $('#lokalWarn'); if (!htmlText) { w.hidden = true; return; } w.innerHTML = htmlText; w.hidden = false; }
+  function block(reason, html) {
+    blocked = true; blockReason = reason; clearTimeout(saveT);
+    warn(html || `⚠ ${esc(reason)}<br><small>Zum Schutz der Daten wird nichts gespeichert. Unter ⚙ Einstellungen eine Sicherung wiederherstellen.</small>`);
+    indicator();
+  }
+
+  /* ---------- Notfall-Kopie ungespeicherter Änderungen (falls Laufwerk weg/Browser abstürzt) ---------- */
+  const notKey = () => 'plantafel-notfall:' + (dir ? dir.name : '');
+  let notT;
+  function changed(now) {
+    indicator();
+    clearTimeout(notT);
+    notT = setTimeout(() => {
+      try { if (L.dirty()) localStorage.setItem(notKey(), JSON.stringify({ ts: Date.now(), base, data: DB })); } catch {}
+    }, 300);
+    scheduleSave(now ? 0 : SAVE_DELAY);
+  }
+  function scheduleSave(ms) { clearTimeout(saveT); saveT = setTimeout(flush, ms); }
+
+  /* ---------- Ordner & Datei ---------- */
+  async function perm(ask) {
+    if (!dir.queryPermission) return true;
+    if (await dir.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
+    return ask && await dir.requestPermission({ mode: 'readwrite' }) === 'granted';
+  }
+  async function readFsFile() {
+    try { const fh = await dir.getFileHandle(FILE); const f = await fh.getFile(); return { text: await f.text(), time: f.lastModified }; }
+    catch (e) { if (e.name === 'NotFoundError') return null; throw e; }
+  }
+  async function writeFs(name, text, sub) {
+    const d = sub ? await dir.getDirectoryHandle(sub, { create: true }) : dir;
+    const fh = await d.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();            // Datei wird erst beim close() ersetzt – nie halb geschrieben
+    await w.write(text); await w.close();
+  }
+  // Tagessicherung: Stand VOR der ersten Änderung des Tages (egal von wem), die letzten 31
+  async function dailyBackup(prevText) {
+    const name = `plantafel-${todayStr()}.json`;
+    const sub = await dir.getDirectoryHandle(BK_DIR, { create: true });
+    try { await sub.getFileHandle(name); return; } catch (e) { if (e.name !== 'NotFoundError') throw e; }
+    await writeFs(name, prevText, BK_DIR);
+    const names = [];
+    for await (const n of sub.keys()) if (/^plantafel-\d{4}-\d{2}-\d{2}\.json$/.test(n)) names.push(n);
+    names.sort(); while (names.length > BK_MAX) await sub.removeEntry(names.shift());
+  }
+  async function listBackups() {
+    const out = [];
+    try {
+      const sub = await dir.getDirectoryHandle(BK_DIR);
+      for await (const [n, h] of sub.entries()) if (/^plantafel-\d{4}-\d{2}-\d{2}\.json$/.test(n)) out.push({ name: n, read: async () => (await h.getFile()).text() });
+    } catch {}
+    return out.sort((a, b) => b.name.localeCompare(a.name));
+  }
+
+  /* ---------- Speichern (automatisch) mit Zusammenführen ---------- */
+  async function flush() {
+    if (!started || blocked) return;
+    if (saving) { saveAgain = true; return; }
+    if (!L.dirty()) { if (state !== 'offline') setState('ok'); return; }
+    saving = true; setState('saving');
+    try {
+      if (!(await perm(true))) throw new Error('kein Schreibzugriff auf den Ordner');
+      const local = clone(DB), b = base, ops = diff(b, local);
+      let done = false, conflicts = [];
+      for (let attempt = 0; attempt < 5 && !done; attempt++) {
+        const cur = await readFsFile();
+        let merged;
+        if (!cur || cur.text === baseText) merged = local;                  // niemand sonst hat gespeichert
+        else {
+          let remote;
+          try { remote = normalize(parse(cur.text)); }
+          catch (e) { block('Die Datei auf dem Laufwerk ist nicht lesbar (' + e.message + ')'); return; }
+          ({ out: merged, conflicts } = apply(remote, ops, b));
+          const lost = lostChanges(remote);
+          if (lost.n) merged = apply(merged, lost, remote).out;
+        }
+        if (cur) await dailyBackup(cur.text);
+        const text = JSON.stringify(merged, null, 2);
+        await writeFs(FILE, text);
+        const after = await readFsFile();                                   // prüfen: ist unser Stand angekommen?
+        if (after && after.text === text) {
+          baseText = text; base = merged; done = true;
+          guards.push({ ops, base: b, t: Date.now() });
+          const pending = diff(local, DB);                                  // während des Speicherns weiter bearbeitet?
+          DB = pending.n ? apply(merged, pending, local).out : clone(merged);
+          if (content(merged) !== content(local)) render();
+        } else await sleep(150 + Math.random() * 400);                      // gleichzeitig hat jemand gespeichert → erneut
+      }
+      if (!done) throw new Error('die Datei wird gerade von anderen gespeichert');
+      if (conflicts.length) toast(`Hinweis: „${conflicts.slice(0, 3).join('“, „')}“ wurde gleichzeitig auch von jemand anderem geändert – Ihre Version wurde übernommen.`);
+      try { if (!L.dirty()) localStorage.removeItem(notKey()); } catch {}
+      readFails = 0; setState('ok');
+    } catch (e) {
+      setState(/NotFound|NotReadable|network|InvalidState/i.test(e.name + e.message) ? 'offline' : 'error', e.message);
+      scheduleSave(RETRY_MS);
+    } finally {
+      saving = false; updateButtons();
+      if (saveAgain || L.dirty()) { saveAgain = false; if (!blocked && state === 'ok') scheduleSave(SAVE_DELAY); }
+    }
+  }
+  L.save = async () => { clearTimeout(saveT); await flush(); return !L.dirty(); };
+
+  /* ---------- Änderungen anderer nachladen ---------- */
+  async function poll() {
+    if (!started || saving || !dir) return;
+    let f;
+    try { f = await readFsFile(); readFails = 0; if (state === 'offline') { setState('ok'); if (L.dirty()) scheduleSave(0); } }
+    catch (e) { if (++readFails >= 2) setState('offline', e.message); return; }
+    if (!f || f.text === baseText) return;
+    let remote;
+    try { remote = normalize(parse(f.text)); parseFails = 0; }
+    catch (e) { if (++parseFails >= 3 && !blocked) block('Die Datei auf dem Laufwerk ist nicht lesbar (' + e.message + ')'); return; }
+    if (blocked) { blocked = false; blockReason = ''; warn(''); }          // Datei wurde repariert
+    if (L.dirty()) { scheduleSave(0); return; }                             // eigene Änderungen → beim Speichern zusammenführen
+    const wasProt = prot();
+    const lost = lostChanges(remote);
+    baseText = f.text; base = remote; DB = clone(remote);
+    if (lost.n) { DB = apply(remote, lost, remote).out; scheduleSave(0); }   // eigene Änderung wurde überschrieben → erneut speichern
+    if (!prot()) unlocked = false;
+    render(); updateButtons(); indicator();
+    if (prot() && !wasProt) toast('🔑 Der Passwortschutz wurde eingeschaltet – Bearbeiten nur noch mit Passwort');
+  }
+  setInterval(poll, POLL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  /* ---------- Laden ---------- */
+  async function load() {
+    blocked = false; blockReason = ''; warn('');
+    let f;
+    try { f = await readFsFile(); }
+    catch (e) { started = true; block('Das Laufwerk bzw. die Datei ist nicht erreichbar (' + e.message + ')', `⚠ Das Laufwerk bzw. die Plantafel-Datei ist nicht erreichbar.<br><small>${esc(e.message)} – Netzwerk prüfen und die Seite neu laden (F5).</small>`); render(); return; }
+    let data = null, neu = !f;
+    if (f) {
+      try { data = normalize(parse(f.text)); baseText = f.text; }
+      catch (e) { DB = EMPTY(); started = true; block('Die Plantafel-Datei ist nicht lesbar (' + e.message + ')'); render(); return; }
+    } else {
+      const demo = await askDialog({ title: 'Neue Plantafel',
+        text: `Im Ordner „${dir.name}“ gibt es noch keine Plantafel-Daten (${FILE}). Wie soll begonnen werden?`, closable: false,
+        buttons: [{ label: 'Mit Beispieldaten', value: true }, { label: 'Leer beginnen', value: false, cls: 'pri' }] });
+      data = demo ? demoData() : EMPTY();
+    }
+    DB = data; base = neu ? normalize(EMPTY()) : clone(data); started = true;
+    await notfallCheck();
+    render(); updateButtons(); setState('ok');
+    if (L.dirty()) scheduleSave(0);
+  }
+  // Nicht gespeicherte Änderungen vom letzten Mal (z. B. Laufwerk war weg) wieder einspielen
+  async function notfallCheck() {
+    let n = null; try { n = JSON.parse(localStorage.getItem(notKey()) || 'null'); } catch {}
+    if (!n || !n.base || !n.data) return;
+    const ops = diff(normalize(n.base), normalize(n.data));
+    if (!ops.n) { localStorage.removeItem(notKey()); return; }
+    const d = new Date(n.ts);
+    const yes = await askDialog({ title: 'Nicht gespeicherte Änderungen gefunden', closable: false,
+      text: `Am ${d.toLocaleDateString('de-DE')} um ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr konnten ${ops.n} Änderung(en) nicht mehr gespeichert werden (z. B. weil das Laufwerk nicht erreichbar war). Jetzt übernehmen? Änderungen anderer bleiben dabei erhalten.`,
+      buttons: [{ label: 'Verwerfen', value: false }, { label: 'Übernehmen', value: true, cls: 'pri' }] });
+    if (!yes) { localStorage.removeItem(notKey()); return; }
+    if (prot() && !(await L.login())) { toast('Ohne Anmeldung können die Änderungen nicht übernommen werden – sie bleiben für den nächsten Start gespeichert.', { err: true }); return; }
+    DB = apply(DB, ops, normalize(n.base)).out;
+  }
+
+  /* ---------- Start: Ordner auf dem Laufwerk ---------- */
+  function startDialog(kind) {
+    const where = selfFolder();
+    const html = kind === 'reopen'
+      ? `<p>Die Plantafel-Daten liegen im Ordner <b>„${esc(dir.name)}“</b>. Der Browser fragt aus Sicherheitsgründen nach der Erlaubnis, dort Dateien zu bearbeiten (Tipp: „Bei jedem Besuch zulassen“ wählen, falls angeboten).</p>`
+      : `<p>Die Daten der Plantafel liegen zentral im selben Ordner wie diese Datei${where ? `:<br><b>${esc(where)}</b>` : '.'}</p>
+         <p>Bitte diesen Ordner <b>einmal auswählen</b> und anschließend <b>„Dateien bearbeiten zulassen“</b> bestätigen. Danach merkt sich der Browser den Ordner.</p>`;
+    const buttons = kind === 'reopen'
+      ? [{ label: 'Anderen Ordner wählen …', value: 'pick' }, { label: 'Öffnen', value: 'open', cls: 'pri' }]
+      : [{ label: 'Ordner wählen …', value: 'pick', cls: 'pri' }];
+    return askDialog({ title: kind === 'reopen' ? 'Plantafel öffnen' : 'Plantafel einrichten', text: html, html: true, buttons, closable: false });
+  }
+  async function pickFolder() {
+    let h;
+    try { h = await window.showDirectoryPicker({ id: 'plantafel', mode: 'readwrite' }); }
+    catch (e) { if (e.name !== 'AbortError') toast('Ordner konnte nicht geöffnet werden: ' + e.message, { err: true }); return false; }
+    const self = selfName();
+    if (self && !/\.json$/i.test(self)) {
+      let has = false; try { await h.getFileHandle(self); has = true; } catch {}
+      if (!has) {
+        const go = await askDialog({ title: 'Richtiger Ordner?', closable: false,
+          text: `Im Ordner „${h.name}“ liegt nicht die Datei „${self}“. Damit alle mit denselben Daten arbeiten, bitte den Ordner wählen, in dem diese Datei liegt:\n${selfFolder()}`,
+          buttons: [{ label: 'Trotzdem diesen Ordner', value: true }, { label: 'Anderen Ordner wählen', value: false, cls: 'pri' }] });
+        if (!go) return false;
+      }
+    }
+    dir = h;
+    try { await idbSet('ordner', h); } catch {}
+    return true;
+  }
+  L.start = async () => {
+    $('#live').hidden = true; indicator();
+    try {
+      if (TEST_OPFS && navigator.storage && navigator.storage.getDirectory) { dir = await navigator.storage.getDirectory(); return await load(); }
+      if (!window.showDirectoryPicker) {
+        started = true;
+        block('Dieser Browser kann nicht auf das Laufwerk zugreifen',
+          '⚠ Bitte die Plantafel mit <b>Microsoft Edge</b> oder <b>Google Chrome</b> öffnen.<br><small>Dieser Browser kann nicht auf Dateien im Netzwerkordner zugreifen.</small>');
+        render(); return;
+      }
+      let h = null; try { h = await idbGet('ordner'); } catch {}
+      if (h) {
+        dir = h;
+        if (await perm(false)) return await load();
+        for (;;) {
+          const a = await startDialog('reopen');
+          if (a === 'open' && await perm(true)) return await load();
+          if (a === 'pick' && await pickFolder()) return await load();
+        }
+      }
+      for (;;) { if (await startDialog('first') === 'pick' && await pickFolder()) return await load(); }
+    } catch (e) { started = true; block('Die Plantafel konnte nicht gestartet werden: ' + e.message); }
+  };
+
+  /* ---------- Einstellungen: Passwortschutz, Speicherort, Export/Import, Sicherungen ---------- */
+  function renderSettingsSoon() { if ($('#dlgSet').open) L.renderSettings(); }
+  L.renderSettings = async () => {
+    $('#serverExport').hidden = true;
+    const hint = $('#formSet p.mut');
+    if (hint) hint.textContent = 'Techniker- und Mitarbeiterliste gelten für alle. Inaktivität und „Sperre beim Start“ gelten nur für diesen PC.';
+    const box = $('#lokalSet'); box.hidden = false;
+    const p = prot(), s = DB.schutz;
+    box.innerHTML = `<div class="lokalbox"><h3>🔑 Passwortschutz</h3>
+        <div class="row2">${p ? `<b style="color:#22c55e">Aktiv</b> seit ${new Date(s.seit).toLocaleDateString('de-DE')} – ansehen kann jeder, ändern nur mit Passwort.`
+          : '<b>Aus</b> – jeder, der die Plantafel öffnet, kann ändern.'}<span class="sp"></span>
+          ${p ? '<button type="button" class="btn sm" id="pwChange">Passwort ändern …</button><button type="button" class="btn sm danger" id="pwOff">Schutz ausschalten …</button>'
+              : '<button type="button" class="btn sm pri" id="pwOn">Passwortschutz aktivieren …</button>'}</div></div>
+      <div class="lokalbox" style="margin-top:10px"><h3>Speicherort &amp; Sicherungen</h3>
+        <div class="row2">Daten: <b>${dir ? 'Ordner „' + esc(dir.name) + '“' : '–'}</b> · Datei <i>${FILE}</i> · speichert automatisch
+          <span class="sp"></span>${window.showDirectoryPicker && !TEST_OPFS ? '<button type="button" class="btn sm" id="lkFolder">Anderen Ordner wählen …</button>' : ''}</div>
+        <div class="row2"><button type="button" class="btn sm" id="lkExport">Exportieren (Datei herunterladen)</button>
+          <button type="button" class="btn sm" id="lkImport">Importieren …</button><input type="file" id="lkFile" accept=".json,application/json" hidden></div>
+        <div class="mut">Tägliche Sicherungen im Unterordner „${BK_DIR}“ (Stand vor der ersten Änderung des Tages, die letzten ${BK_MAX}):</div>
+        <div class="bklist" id="lkList"><div class="bkrow mut">wird geladen …</div></div></div>`;
+    const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+    on('pwOn', protActivate); on('pwChange', protChange); on('pwOff', protOff);
+    on('lkExport', () => {
+      const a = document.createElement('a');
+      const exp = clone(DB); delete exp.schutz;          // Export ohne Passwortdaten
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(exp, null, 2)], { type: 'application/json' }));
+      a.download = `plantafel-export-${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
+    });
+    on('lkImport', () => { if (!canEdit() && !blocked) { L.login(); return; } $('#lkFile').click(); });
+    $('#lkFile').onchange = async e => { const f = e.target.files[0]; if (f) await useData(await f.text(), 'Datei „' + f.name + '“'); e.target.value = ''; };
+    on('lkFolder', async () => { await L.save(); if (await pickFolder()) { $('#dlgSet').close(); started = false; await load(); } });
+    const list = await listBackups(), el = $('#lkList'); if (!el) return;
+    el.innerHTML = list.length ? '' : '<div class="bkrow mut">Noch keine Sicherungen vorhanden.</div>';
+    list.forEach(b => {
+      const r = document.createElement('div'); r.className = 'bkrow';
+      const d = b.name.match(/(\d{4})-(\d{2})-(\d{2})/);
+      r.innerHTML = `<span>Sicherung vom <b>${d[3]}.${d[2]}.${d[1]}</b></span><span class="sp"></span>`;
+      const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm'; btn.textContent = 'Wiederherstellen';
+      btn.onclick = async () => { if (!canEdit()) { if (!(await L.login())) return; } useData(await b.read(), `Sicherung vom ${d[3]}.${d[2]}.${d[1]}`); };
+      r.appendChild(btn); el.appendChild(r);
+    });
+  };
+  // Daten aus Sicherung/Import übernehmen (für alle)
+  async function useData(text, label) {
+    let d; try { d = normalize(parse(text)); } catch (e) { toast('Datei kann nicht verwendet werden: ' + e.message, { err: true }); return; }
+    const go = await askDialog({ title: 'Daten für alle ersetzen?',
+      text: `Der Plan wird für alle durch „${label}“ ersetzt (${d.projects.length} Projekte, ${d.services.length} Einsätze, ${d.absences.length} Urlaube). Der bisherige Stand bleibt in den täglichen Sicherungen erhalten.`,
+      buttons: [{ label: 'Abbrechen', value: false, cancel: true }, { label: 'Ersetzen', value: true, cls: 'danger' }] });
+    if (!go) return;
+    d.schutz = DB.schutz;                                   // Passwortschutz bleibt wie er ist
+    if (blocked) {
+      // unlesbare Datei aufheben, dann direkt schreiben
+      try { const raw = await (await (await dir.getFileHandle(FILE)).getFile()).text(); await writeFs(`plantafel.BESCHAEDIGT-${todayStr()}-${Date.now()}.json`, raw); } catch {}
+      try {
+        d.version = (d.version || 0) + 1; await writeFs(FILE, JSON.stringify(d, null, 2));
+        const f = await readFsFile(); baseText = f.text; base = clone(d); DB = clone(d);
+        blocked = false; blockReason = ''; warn('');
+      } catch (e) { toast('Schreiben fehlgeschlagen: ' + e.message, { err: true }); return; }
+    } else { DB = d; DB.version = (DB.version || 0) + 1; changed(true); }
+    $('#dlgSet').close(); render(); updateButtons(); indicator();
+    toast(`„${label}“ übernommen`);
+  }
+
+  /* ---------- Beispieldaten ---------- */
+  function demoData() {
+    const P = (nr, name, kunde, ort, pl, start, end, color, progress, status, team, ms, note) =>
+      ({ uid: uid(), nr, name, kunde, ort, pl, start, end, color, progress, status, team, ms: ms.map(([d, t]) => ({ d, t })), note });
+    const S = (nr, art, kunde, ort, tech, date, days, prio) => ({ uid: uid(), nr, art, kunde, ort, tech, date, days, prio, projekt: '', note: '' });
+    const A = (person, art, start, end, note = '') => ({ uid: uid(), person, art, start, end, note });
+    return {
+      version: 1, techs: ['J. Krämer', 'D. Richter', 'M. Özdemir'],
+      employees: ['M. Schulz', 'C. Braun', 'T. Becker', 'L. Hoffmann', 'S. Yilmaz', 'K. Wagner', 'A. Neumann', 'J. Krämer', 'D. Richter', 'M. Özdemir'],
+      projects: [
+        P('P-2611', 'Neubau Lagerhalle Weber', 'Weber Logistik GmbH', 'Neuss, Hafenstr. 12', 'M. Schulz', '2026-10-26', '2026-12-18', '#3b82f6', 45, 'läuft', ['T. Becker', 'L. Hoffmann', 'S. Yilmaz'], [['2026-11-13', 'Rohbau-Abnahme'], ['2026-12-11', 'Inbetriebnahme Elektro']], 'Kran ab KW 47 verfügbar'),
+        P('P-2614', 'Sanierung Schule Nord', 'Stadt Düsseldorf', 'Düsseldorf, Nordstr. 5', 'C. Braun', '2026-11-02', '2026-12-04', '#22c55e', 30, 'läuft', ['K. Wagner', 'A. Neumann'], [['2026-11-20', 'Zwischenabnahme']], 'Arbeiten nur vormittags (Schulbetrieb)'),
+        P('P-2618', 'Steuerung Pumpstation', 'Stadtwerke Ratingen', 'Ratingen, Am Wasserwerk 3', 'M. Schulz', '2026-11-09', '2026-11-27', '#f59e0b', 20, 'läuft', ['S. Yilmaz', 'D. Richter'], [['2026-11-25', 'FAT Steuerung']], 'Schaltschrank-Lieferung 16.11.'),
+        P('P-2620', 'Retrofit Linie 3', 'Brandt Kunststoffe AG', 'Krefeld, Industriering 40', 'C. Braun', '2026-11-16', '2026-12-23', '#a855f7', 0, 'geplant', ['L. Hoffmann', 'K. Wagner'], [['2026-11-16', 'Kick-off vor Ort'], ['2026-12-21', 'SAT']], 'Stillstand Linie 3 nur KW 49–51'),
+        P('P-2622', 'Bürogebäude Hafen', 'Rheinblick Immobilien', 'Düsseldorf, Speditionstr. 9', 'M. Schulz', '2026-10-19', '2026-11-20', '#ec4899', 80, 'kritisch', ['T. Becker', 'A. Neumann'], [['2026-11-20', 'Übergabe']], 'Verzug 3 Tage – Material fehlt'),
+        P('P-2625', 'Modernisierung Klinikum', 'Klinikum West', 'Mönchengladbach, Parkweg 1', 'C. Braun', '2026-11-23', '2026-12-11', '#14b8a6', 0, 'geplant', ['S. Yilmaz', 'A. Neumann'], [['2026-12-11', 'Abnahme TÜV']], 'Hygieneunterweisung erforderlich'),
+        P('P-2627', 'Kälteanlage Molkerei', 'Molkerei Lindenhof', 'Viersen, Lindenallee 22', 'M. Schulz', '2026-11-30', '2026-12-31', '#ef4444', 0, 'geplant', ['T. Becker', 'K. Wagner'], [], 'Angebot angenommen 04.11.'),
+      ],
+      services: [
+        S('S-1038', 'Wartung', 'Bäckerei Hansen', 'Neuss, Marktplatz 2', 'J. Krämer', '2026-11-03', 1, 'normal'),
+        S('S-1040', 'Störungsbehebung', 'Autohaus Mertens', 'Kaarst, Ringstr. 77', 'M. Özdemir', '2026-11-05', 1, 'hoch'),
+        S('S-1041', 'Störungsbehebung', 'Stadtwerke Mettmann', 'Mettmann, Talstr. 10', 'J. Krämer', '2026-11-11', 1, 'hoch'),
+        S('S-1042', 'Prüfung DGUV V3', 'Druckerei Färber', 'Düsseldorf, Kölner Str. 3', 'D. Richter', '2026-11-12', 2, 'normal'),
+        S('S-1043', 'Wartung', 'Hotel Rheinterrasse', 'Düsseldorf, Rheinufer 8', 'M. Özdemir', '2026-11-13', 1, 'normal'),
+        S('S-1045', 'Inbetriebnahme', 'Fitness Arena', 'Meerbusch, Sportweg 1', 'J. Krämer', '2026-11-17', 2, 'normal'),
+        S('S-1046', 'Notdienst', 'Supermarkt Kolbe', 'Neuss, Hauptstr. 140', 'M. Özdemir', '2026-11-19', 1, 'hoch'),
+        S('S-1047', 'Wartung', 'Weber Logistik GmbH', 'Neuss, Hafenstr. 12', 'D. Richter', '2026-11-24', 1, 'normal'),
+        S('S-1049', 'Prüfung DGUV V3', 'Kita Sonnenschein', 'Ratingen, Blumenweg 4', 'J. Krämer', '2026-11-26', 1, 'normal'),
+        S('S-1050', 'Wartung', 'Klinikum West', 'Mönchengladbach, Parkweg 1', 'M. Özdemir', '2026-12-01', 2, 'normal'),
+        S('S-1052', 'Störungsbehebung', 'Brauhaus Schumacher', 'Düsseldorf, Oststr. 123', 'D. Richter', '2026-12-03', 1, 'hoch'),
+        S('S-1053', 'Wartung', 'Autohaus Mertens', 'Kaarst, Ringstr. 77', 'J. Krämer', '2026-12-08', 1, 'normal'),
+      ],
+      absences: [
+        A('L. Hoffmann', 'Urlaub', '2026-11-30', '2026-12-02'), A('A. Neumann', 'Schulung', '2026-11-23', '2026-11-24', 'Elektrofachkraft-Unterweisung'),
+        A('J. Krämer', 'Urlaub', '2026-11-25', '2026-11-27'), A('M. Özdemir', 'Urlaub', '2026-12-07', '2026-12-09'),
+        A('T. Becker', 'Urlaub', '2026-12-21', '2027-01-01', 'Weihnachtsurlaub'), A('C. Braun', 'Überstundenabbau', '2026-11-13', '2026-11-13'),
+      ],
+    };
+  }
+
+  /* ---------- Bedienung ---------- */
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (started) L.save(); }
+  }, true);
+  document.addEventListener('click', e => { if (e.target.closest('#saveBtn') && started) { L.save(); } });
+  window.addEventListener('beforeunload', e => { if (L.dirty() || saving) { e.preventDefault(); e.returnValue = ''; } });
+
+  return L;
+})();
+
+</script>
+<script>
+'use strict';
+/* =====================================================================
+   Projekt-Plantafel – Oberfläche
+   ===================================================================== */
+const LOCAL = !!window.PLANTAFEL_LOKAL;     // true = Variante ohne Server (eine HTML-Datei, lokales Speichern)
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+
+/* ---------- Datum (Tage als ganze Zahlen, zeitzonensicher) ---------- */
+const DAYMS = 864e5;
+const dn = s => { const [y, m, d] = s.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / DAYMS); };
+const ds = n => new Date(n * DAYMS).toISOString().slice(0, 10);
+const dobj = n => new Date(n * DAYMS);
+const dow = n => dobj(n).getUTCDay();
+const localToday = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAYMS); };
+const monday = n => n - ((dow(n) + 6) % 7);
+const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const fmt = n => { const d = dobj(n); return pad(d.getUTCDate()) + '.' + pad(d.getUTCMonth() + 1) + '.'; };
+const fmtY = n => fmt(n) + dobj(n).getUTCFullYear();
+function kw(n) {
+  const t = dobj(n), w = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - w);
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / DAYMS + 1) / 7);
+}
+let TODAY = localToday();
+
+/* Gesetzliche Feiertage in Deutschland (bundesweit + regional) */
+const LAENDER = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg',
+  HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz',
+  SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
+const HOL = {};
+function holidaysOf(y) {
+  // Ostersonntag (Gauß'sche Osterformel, gregorianisch)
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+  const E = dn(`${y}-${pad(mo)}-${pad(da)}`), F = md => dn(`${y}-${md}`), r = {};
+  const add = (n, name, reg = null, note = '') => { (r[n] ||= []).push({ name, reg, note }); };
+  add(F('01-01'), 'Neujahr');
+  add(F('01-06'), 'Heilige Drei Könige', ['BW', 'BY', 'ST']);
+  if (y >= 2019) add(F('03-08'), 'Internationaler Frauentag', y >= 2023 ? ['BE', 'MV'] : ['BE']);
+  add(E - 2, 'Karfreitag');
+  add(E, 'Ostersonntag', ['BB']);
+  add(E + 1, 'Ostermontag');
+  add(F('05-01'), 'Tag der Arbeit');
+  add(E + 39, 'Christi Himmelfahrt');
+  add(E + 49, 'Pfingstsonntag', ['BB']);
+  add(E + 50, 'Pfingstmontag');
+  add(E + 60, 'Fronleichnam', ['BW', 'BY', 'HE', 'NW', 'RP', 'SL'], 'zusätzlich in einzelnen Gemeinden in Sachsen und Thüringen');
+  add(F('08-08'), 'Augsburger Hohes Friedensfest', ['BY'], 'nur im Stadtgebiet Augsburg');
+  add(F('08-15'), 'Mariä Himmelfahrt', ['SL', 'BY'], 'in Bayern nur in Gemeinden mit überwiegend katholischer Bevölkerung');
+  if (y >= 2019) add(F('09-20'), 'Weltkindertag', ['TH']);
+  add(F('10-03'), 'Tag der Deutschen Einheit');
+  if (y === 2017) add(F('10-31'), 'Reformationstag');
+  else add(F('10-31'), 'Reformationstag', y >= 2018 ? ['BB', 'HB', 'HH', 'MV', 'NI', 'SN', 'ST', 'SH', 'TH'] : ['BB', 'MV', 'SN', 'ST', 'TH']);
+  add(F('11-01'), 'Allerheiligen', ['BW', 'BY', 'NW', 'RP', 'SL']);
+  let bb = F('11-22'); while (dow(bb) !== 3) bb--;            // Mittwoch vor dem 23. November
+  add(bb, 'Buß- und Bettag', ['SN']);
+  add(F('12-25'), '1. Weihnachtstag');
+  add(F('12-26'), '2. Weihnachtstag');
+  return r;
+}
+const hols = n => { const y = dobj(n).getUTCFullYear(); return (HOL[y] ||= holidaysOf(y))[n] || []; };
+/* '' = kein Feiertag, 'hol' = bundesweit, 'holr' = nur regional */
+const holKind = n => { const l = hols(n); return !l.length ? '' : l.some(x => !x.reg) ? 'hol' : 'holr'; };
+function holidaysBetween(a, b) { const out = []; for (let n = a; n <= b; n++) hols(n).forEach(h => out.push({ n, ...h })); return out; }
+const holShort = h => h.reg ? h.reg.join(', ') : 'bundesweit';
+function holTipRows(n) {
+  return hols(n).map(h => `<div class="hhd"><span class="hdot ${h.reg ? 'r' : ''}"></span>${esc(h.name)}</div>` +
+    (h.reg ? `<div class="hreg">Gilt in: ${h.reg.map(c => LAENDER[c]).join(', ')}${h.note ? `<br><i>${esc(h.note)}</i>` : ''}</div>`
+           : '<div class="hreg">Gesetzlicher Feiertag in ganz Deutschland</div>')).join('');
+}
+
+/* ---------- Einstellungen (pro Bildschirm) ---------- */
+const PREF_KEY = 'plantafel-prefs';
+const prefs = Object.assign({ zoom: 'tag', wall: false, lockStart: false, idle: 5, collapsed: {},
+  filter: { 'läuft': true, 'geplant': true, 'kritisch': true, 'abgeschlossen': false } },
+  JSON.parse(localStorage.getItem(PREF_KEY) || '{}'));
+const savePrefs = () => localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+let locked = !!prefs.lockStart;
+// gesperrt = Sperre dieses Bildschirms ODER Passwortschutz aktiv und nicht angemeldet (zentrale Variante)
+const isLocked = () => locked || (LOCAL && LOKAL.needsLogin());
+
+const STATUS = { 'läuft': '#22c55e', 'geplant': '#94a3b8', 'kritisch': '#ef4444', 'abgeschlossen': '#64748b' };
+const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#ef4444', '#eab308', '#06b6d4', '#84cc16', '#f97316', '#8b5cf6', '#64748b'];
+const ZW = { tag: 32, woche: 12, monat: 4.5 };
+function metrics() {
+  const s = prefs.wall ? 1.3 : 1, R = Math.round;
+  return { s, dw: ZW[prefs.zoom] * s, lab: R(340 * s), hMon: R(28 * s), hKw: R(26 * s), hDay: R(36 * s),
+    hP: R(64 * s), hBar: R(40 * s), lane: R(44 * s), sBar: R(36 * s) };
+}
+
+/* ---------- Daten ---------- */
+let DB = { projects: [], services: [], techs: [], employees: [], absences: [], version: 0 };
+let G = null;                       // aktuelle Geometrie
+const P = uid => DB.projects.find(p => p.uid === uid);
+const SV = uid => DB.services.find(s => s.uid === uid);
+const AB = uid => (DB.absences || []).find(x => x.uid === uid);
+const board = $('#board'), canvas = $('#canvas');
+
+function query() { return $('#search').value.toLowerCase().trim(); }
+function visibleProjects() {
+  const q = query();
+  return DB.projects.filter(p => prefs.filter[p.status] !== false &&
+    (!q || [p.nr, p.name, p.kunde, p.ort, p.pl, (p.team || []).join(' '), p.note].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => a.start.localeCompare(b.start) || a.nr.localeCompare(b.nr));
+}
+function visibleServices() {
+  const q = query();
+  return DB.services.filter(s => !q || [s.nr, s.art, s.kunde, s.ort, s.tech, s.note, P(s.projekt)?.name].join(' ').toLowerCase().includes(q));
+}
+function techRows() {
+  const list = [...DB.techs];
+  DB.services.forEach(s => { if (!list.includes(s.tech)) list.push(s.tech); });
+  return list;
+}
+function personRows() {
+  const list = [...(DB.employees || [])];
+  (DB.absences || []).forEach(x => { if (!list.includes(x.person)) list.push(x.person); });
+  return list;
+}
+function visibleAbsences() {
+  const q = query();
+  return (DB.absences || []).filter(x => !q || [x.person, x.art, x.note].join(' ').toLowerCase().includes(q));
+}
+const ABS_COL = { 'Urlaub': '#38bdf8', 'Überstundenabbau': '#2dd4bf', 'Schulung': '#a3e635', 'Sonstige Abwesenheit': '#94a3b8' };
+/* Abwesenheiten einer Person, die den Zeitraum a..b berühren */
+function absOf(person, a, b, skipUid) {
+  return (DB.absences || []).filter(x => x.person === person && x.uid !== skipUid && dn(x.start) <= b && dn(x.end) >= a);
+}
+/* Arbeitstage = Mo–Fr ohne bundesweite Feiertage */
+function workdays(a, b) { let n = 0; for (let x = a; x <= b; x++) { const w = dow(x); if (w > 0 && w < 6 && holKind(x) !== 'hol') n++; } return n; }
+const rng = (k, o) => k === 's' ? [dn(o.date), dn(o.date) + o.days - 1] : [dn(o.start), dn(o.end)];
+const initials = t => t.split(/\s+/).map(x => x[0] || '').join('').replace(/\./g, '').slice(0, 3).toUpperCase();
+const cz = k => prefs.collapsed[k] ? '▸' : '▾';
+function range() {
+  let lo = TODAY - 42, hi = TODAY + 200;
+  DB.projects.forEach(p => { lo = Math.min(lo, dn(p.start)); hi = Math.max(hi, dn(p.end)); });
+  DB.services.forEach(s => { lo = Math.min(lo, dn(s.date)); hi = Math.max(hi, dn(s.date) + s.days); });
+  (DB.absences || []).forEach(x => { lo = Math.min(lo, dn(x.start)); hi = Math.max(hi, dn(x.end)); });
+  lo = monday(Math.max(lo, TODAY - 730)) - 7; hi = Math.min(hi, TODAY + 1100) + 21;
+  if (prefs.zoom === 'monat') { const d = dobj(lo); lo = dn(`${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-01`); }
+  return { lo, N: hi - lo };
+}
+function lanesFor(list, k = 's') {
+  const ends = [], map = new Map();
+  [...list].sort((x, y) => rng(k, x)[0] - rng(k, y)[0]).forEach(s => {
+    const [a, e] = rng(k, s);
+    let l = ends.findIndex(x => x < a);
+    if (l < 0) { l = ends.length; ends.push(e); } else ends[l] = e;
+    map.set(s.uid, l);
+  });
+  return { map, count: Math.max(1, ends.length) };
+}
+
+/* =====================================================================
+   Darstellung
+   ===================================================================== */
+let pendingRender = false;
+function render(opt = {}) {
+  if (drag) { pendingRender = true; return; }
+  const prev = G;
+  const anchorDay = opt.anchorDay ?? (prev ? prev.lo + board.scrollLeft / prev.dw : null);
+  const top = board.scrollTop;
+  const m = metrics(), r = range(), lo = r.lo;
+  const N = Math.max(r.N, Math.ceil(3 * (board.clientWidth || 1600) / m.dw));   // Zeitachse immer breiter als der Bildschirm
+  G = { ...m, lo, N };
+  const W = N * m.dw, dw = m.dw, zoom = prefs.zoom;
+  document.documentElement.style.setProperty('--lab', m.lab + 'px');
+  document.body.classList.toggle('wall', prefs.wall);
+  document.body.classList.toggle('lock', isLocked());
+
+  /* --- Kopf mit Zeitskala --- */
+  const third = zoom !== 'monat';
+  const headH = m.hMon + m.hKw + (third ? m.hDay : 0);
+  let h = `<div class="thead" style="height:${headH}px"><div class="corner">Projekt / Mitarbeiter</div><div class="scale" style="width:${W}px;height:${headH}px">`;
+  for (let i = 0; i < N;) {
+    const d = dobj(lo + i), mo = d.getUTCMonth(); let j = i;
+    while (j < N && dobj(lo + j).getUTCMonth() === mo) j++;
+    const w = (j - i) * dw;
+    h += `<div class="sc mon" style="left:${i * dw}px;width:${w}px;top:0;height:${m.hMon}px"><span class="stk">${w > 120 ? MON[mo] + ' ' + d.getUTCFullYear() : w > 45 ? MON[mo].slice(0, 3) : ''}</span></div>`;
+    i = j;
+  }
+  for (let i = 0; i < N;) {
+    const n = lo + i; let j = i + 1;
+    while (j < N && dow(lo + j) !== 1) j++;
+    const w = (j - i) * dw, cur = TODAY >= n && TODAY < lo + j;
+    const wh = holidaysBetween(n, lo + j - 1), whk = !wh.length ? '' : wh.some(x => !x.reg) ? 'hol' : 'holr';
+    const hw = wh.length && zoom !== 'tag' ? ` data-hw="${n}"` : '';
+    const dots = wh.length ? `<span class="hdots">${[...new Set(wh.map(x => x.reg ? 'r' : ''))].map(c => `<span class="hdot ${c}"></span>`).join('')}</span>` : '';
+    h += `<div class="sc kw ${cur ? 'cur' : ''} ${zoom === 'monat' && whk ? 'kw-' + whk : ''}" style="left:${i * dw}px;width:${w}px;top:${m.hMon}px;height:${m.hKw}px"${hw}><span class="stk">${w > 60 ? 'KW ' + kw(n) : w > 20 ? kw(n) : ''}</span></div>`;
+    if (zoom === 'woche') h += `<div class="sc day ${cur ? 'today' : ''}" style="left:${i * dw}px;width:${w}px;top:${m.hMon + m.hKw}px;height:${m.hDay}px;padding-top:${Math.round(8 * m.s)}px"${hw}><b>${w > 60 ? fmt(n) : ''}${dots}</b></div>`;
+    i = j;
+  }
+  if (zoom === 'tag') for (let i = 0; i < N; i++) {
+    const n = lo + i, wd = dow(n), hk = holKind(n);
+    const cls = [wd === 0 || wd === 6 ? 'we' : '', hk, wd === 1 ? 'mo' : '', n === TODAY ? 'today' : ''].join(' ');
+    h += `<div class="sc day ${cls}" style="left:${i * dw}px;width:${dw}px;top:${m.hMon + m.hKw}px;height:${m.hDay}px"${hk ? ` data-h="${n}"` : ''}>${WD[wd]}<b>${dobj(n).getUTCDate()}</b></div>`;
+  }
+  h += `</div></div>`;
+
+  /* --- Hintergrundraster --- */
+  h += `<div class="rows" style="width:${m.lab + W}px"><div class="bgcols" style="left:${m.lab}px;width:${W}px">`;
+  for (let i = 0; i < N; i++) {
+    const n = lo + i, wd = dow(n), first = dobj(n).getUTCDate() === 1;
+    const hk = holKind(n);
+    if (zoom !== 'monat' && (wd === 0 || wd === 6 || hk)) h += `<div class="bgc ${hk || 'we'}" style="left:${i * dw}px;width:${dw}px"></div>`;
+    if (zoom === 'tag') h += `<div class="bgl ${wd === 1 ? 's' : ''}" style="left:${i * dw}px"></div>`;
+    else if (zoom === 'woche' && wd === 1) h += `<div class="bgl ${first ? 's' : ''}" style="left:${i * dw}px"></div>`;
+    else if (zoom === 'monat' && (first || wd === 1)) h += `<div class="bgl ${first ? 's' : ''}" style="left:${i * dw}px"></div>`;
+  }
+  h += `</div>`;
+
+  /* --- Projekte --- */
+  const vp = visibleProjects();
+  const hiddenP = DB.projects.length - vp.length;
+  h += `<div class="sec" data-sec="p"><span>${cz('p')} Projekte (${vp.length}${hiddenP ? ` · ${hiddenP} ausgeblendet` : ''})</span></div>`;
+  if (!prefs.collapsed.p) {
+  if (!vp.length) h += `<div class="row" style="height:${m.hP}px"><div class="empty">Keine Projekte sichtbar – mit „＋ Projekt“ anlegen oder Filter/Suche prüfen.</div></div>`;
+  vp.forEach(p => {
+    const sc = STATUS[p.status], over = p.status !== 'abgeschlossen' && dn(p.end) < TODAY;
+    h += `<div class="row" style="height:${m.hP}px">
+      <div class="lab" data-p="${p.uid}"><div class="sw" style="background:${p.color}"></div>
+        <div class="meta"><span class="id" style="background:${p.color}">${esc(p.nr)}</span> ${over ? '<span class="warn">⚠ überfällig</span>' : ''}
+          <div class="nm">${esc(p.name)}</div><div class="sub">${esc(p.kunde)}${p.pl ? ' · PL ' + esc(p.pl) : ''}</div></div>
+        <span class="st" style="color:${sc};border-color:${sc}">${p.status}</span></div>
+      <div class="track" style="width:${W}px">${barP(p)}</div></div>`;
+  });
+  }
+
+  /* --- Außeneinsätze --- */
+  const vs = visibleServices();
+  h += `<div class="sec sec-svc" data-sec="s"><span>${cz('s')} 🔧 Außeneinsätze / Service-Termine</span></div>`;
+  const techs = prefs.collapsed.s ? [] : techRows();
+  if (!techs.length && !prefs.collapsed.s) h += `<div class="row" style="height:${m.lane + 8}px"><div class="empty">Noch keine Techniker – unter ⚙ Einstellungen anlegen.</div></div>`;
+  techs.forEach(t => {
+    const list = vs.filter(s => s.tech === t), L = lanesFor(list);
+    const upcoming = DB.services.filter(s => s.tech === t && dn(s.date) + s.days - 1 >= TODAY).length;
+    const ini = initials(t);
+    h += `<div class="row" style="height:${L.count * m.lane + 8}px">
+      <div class="lab tech" style="cursor:default"><div class="av">${esc(ini)}</div>
+        <div class="meta"><div class="nm">${esc(t)}</div><div class="sub">${DB.techs.includes(t) ? 'Servicetechniker' : 'nicht in Technikerliste'} · ${upcoming} offene Einsätze</div></div></div>
+      <div class="track" data-tech="${esc(t)}" style="width:${W}px">${list.map(s => barS(s, L.map.get(s.uid))).join('')}</div></div>`;
+  });
+
+  /* --- Urlaub / Abwesenheiten --- */
+  const va = visibleAbsences();
+  const absToday = new Set((DB.absences || []).filter(x => dn(x.start) <= TODAY && dn(x.end) >= TODAY).map(x => x.person));
+  h += `<div class="sec sec-abs" data-sec="a"><span>${cz('a')} 🏖 Urlaub / Abwesenheiten${absToday.size ? ` · heute abwesend: ${absToday.size}` : ''}</span></div>`;
+  if (!prefs.collapsed.a) {
+    const people = personRows();
+    if (!people.length) h += `<div class="row" style="height:${m.lane + 8}px"><div class="empty">Noch keine Mitarbeiter – unter ⚙ Einstellungen anlegen oder mit „＋ Urlaub“ eintragen.</div></div>`;
+    const y = dobj(TODAY).getUTCFullYear(), y0 = dn(`${y}-01-01`), y1 = dn(`${y}-12-31`);
+    people.forEach(pn => {
+      const list = va.filter(x => x.person === pn), L = lanesFor(list, 'a');
+      const ut = (DB.absences || []).filter(x => x.person === pn && x.art === 'Urlaub')
+        .reduce((sum, x) => sum + workdays(Math.max(dn(x.start), y0), Math.min(dn(x.end), y1)), 0);
+      h += `<div class="row" style="height:${L.count * m.lane + 8}px">
+        <div class="lab" style="cursor:default"><div class="av ab">${esc(initials(pn))}</div>
+          <div class="meta"><div class="nm">${esc(pn)}</div><div class="sub">${ut} Urlaubstage ${y} eingetragen</div></div>${absToday.has(pn) ? '<span class="now">heute abwesend</span>' : ''}</div>
+        <div class="track" data-person="${esc(pn)}" style="width:${W}px">${list.map(x => barA(x, L.map.get(x.uid))).join('')}</div></div>`;
+    });
+  }
+
+  if (TODAY >= lo && TODAY < lo + N) h += `<div class="nowline" style="left:${m.lab + (TODAY - lo) * dw + dw / 2 - 1.5}px"></div>`;
+  h += `</div>`;
+
+  canvas.style.width = (m.lab + W) + 'px';
+  canvas.innerHTML = h;
+  if (anchorDay == null) scrollToday(false);
+  else board.scrollLeft = (anchorDay - lo) * dw;
+  board.scrollTop = top;
+  if (opt.after) opt.after();
+  renderKpis(); renderFilter(); fillDatalists();
+}
+
+function barP(p) {
+  const { lo, dw, hP, hBar } = G;
+  const a = dn(p.start), e = dn(p.end);
+  let s = `<div class="bar ${p.status === 'abgeschlossen' ? 'done' : ''}" data-p="${p.uid}" style="left:${(a - lo) * dw}px;width:${Math.max(8, (e - a + 1) * dw)}px;top:${(hP - hBar) / 2}px;height:${hBar}px;background:${p.color}40;border-color:${p.color}">
+    <div class="pf" style="width:${p.progress}%;background:${p.color}"></div>
+    <div class="txt"><span class="tag">${esc(p.nr)}</span>${esc(p.name)}<span class="pct">${p.progress}%</span></div>
+    <div class="hdl l"></div><div class="hdl r"></div></div>`;
+  (p.ms || []).forEach(m => {
+    s += `<div class="ms" data-p="${p.uid}" style="left:${(dn(m.d) - lo) * dw + dw / 2 - 7.5}px;top:${hP - 15}px"></div>`;
+  });
+  return s;
+}
+// Werkzeug-Symbol als Grafik (Emoji sitzt je nach Schriftart schief)
+const WRENCH = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>';
+function barS(sv, lane) {
+  const { lo, dw, lane: LH, sBar } = G;
+  const a = dn(sv.date), w = Math.max(8, sv.days * dw - 2), pr = P(sv.projekt);
+  const txt = w >= 70 ? WRENCH + `<span class="kn">${esc(sv.kunde)}</span>` : w >= 18 ? WRENCH : '';
+  const sh = holidaysBetween(a, a + sv.days - 1);
+  const hm = sh.length ? `<span class="hmark ${sh.some(x => !x.reg) ? '' : 'r'}"></span>` : '';
+  const konf = absOf(sv.tech, a, a + sv.days - 1).length ? 'konf' : '';
+  return `<div class="svc ${sv.prio === 'hoch' ? 'hoch' : ''} ${konf}" data-s="${sv.uid}" style="left:${(a - lo) * dw + 1}px;width:${w}px;top:${4 + lane * LH + (LH - sBar) / 2}px;height:${sBar}px">
+    ${pr ? `<div class="pstripe" style="background:${pr.color}"></div>` : ''}<div class="txt">${txt}</div>${hm}
+    <div class="hdl l"></div><div class="hdl r"></div></div>`;
+}
+
+const SUN = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+function barA(x, lane) {
+  const { lo, dw, lane: LH, sBar } = G;
+  const [a, e] = rng('a', x), w = Math.max(8, (e - a + 1) * dw - 2), c = ABS_COL[x.art] || '#94a3b8';
+  const ico = x.art === 'Urlaub' ? SUN : `<span class="ini">${esc(x.art[0])}</span>`;
+  const txt = w >= 170 ? ico + `<span class="kn">${esc(x.art)} · ${workdays(a, e)} Arbeitstage</span>` : w >= 80 ? ico + `<span class="kn">${esc(x.art)}</span>` : w >= 18 ? ico : '';
+  return `<div class="abs" data-a="${x.uid}" style="left:${(a - lo) * dw + 1}px;width:${w}px;top:${4 + lane * LH + (LH - sBar) / 2}px;height:${sBar}px;border-color:${c};background:${c}2e;color:${c}">
+    <div class="txt">${txt}</div><div class="hdl l"></div><div class="hdl r"></div></div>`;
+}
+
+function renderKpis() {
+  const c = s => DB.projects.filter(p => p.status === s).length;
+  const over = DB.projects.filter(p => p.status !== 'abgeschlossen' && dn(p.end) < TODAY).length;
+  const wk = monday(TODAY);
+  const sw = DB.services.filter(s => { const a = dn(s.date); return a + s.days - 1 >= wk && a <= wk + 6; }).length;
+  $('#kpis').innerHTML =
+    `<div class="kpi"><b>${c('läuft')}</b><span>laufend</span></div>` +
+    `<div class="kpi"><b style="color:${c('kritisch') ? '#ef4444' : ''}">${c('kritisch')}</b><span>kritisch</span></div>` +
+    (over ? `<div class="kpi"><b style="color:#f87171">${over}</b><span>überfällig</span></div>` : '') +
+    `<div class="kpi"><b>${c('geplant')}</b><span>geplant</span></div>` +
+    `<div class="kpi"><b style="color:var(--svc)">${sw}</b><span>Einsätze KW${kw(TODAY)}</span></div>` +
+    `<div class="kpi"><b style="color:#38bdf8">${new Set((DB.absences || []).filter(x => dn(x.start) <= TODAY && dn(x.end) >= TODAY).map(x => x.person)).size}</b><span>abwesend</span></div>`;
+}
+function renderFilter() {
+  const box = $('#filterbox');
+  if (box.contains(document.activeElement)) return;
+  box.innerHTML = '<div class="mut" style="margin-bottom:4px">Projekte mit Status anzeigen:</div>' +
+    Object.keys(STATUS).map(s => `<label><input type="checkbox" data-st="${s}" ${prefs.filter[s] !== false ? 'checked' : ''}><span class="dot" style="background:${STATUS[s]}"></span>${s} (${DB.projects.filter(p => p.status === s).length})</label>`).join('');
+  // Abweichung vom Standard (alles außer „abgeschlossen“ sichtbar) anzeigen
+  const n = Object.keys(STATUS).filter(s => (prefs.filter[s] !== false) !== (s !== 'abgeschlossen')).length;
+  $('#filter summary').textContent = n ? `Filter (${n}) ▾` : 'Filter ▾';
+  $('#filter summary').classList.toggle('on', n > 0);
+}
+function fillDatalists() {
+  $('#dlTech').innerHTML = techRows().map(t => `<option value="${esc(t)}">`).join('');
+  const ppl = new Set(); DB.projects.forEach(p => { if (p.pl) ppl.add(p.pl); (p.team || []).forEach(t => ppl.add(t)); });
+  $('#dlPeople').innerHTML = [...ppl].sort().map(t => `<option value="${esc(t)}">`).join('');
+  const emp = new Set([...personRows(), ...techRows(), ...ppl]);
+  $('#dlEmp').innerHTML = [...emp].map(t => `<option value="${esc(t)}">`).join('');
+}
+
+/* ---------- Navigation ---------- */
+function timelineWidth() { return board.clientWidth - G.lab; }
+function scrollToday(smooth) {
+  if (!G) return;
+  const x = (TODAY - G.lo) * G.dw - timelineWidth() * 0.18;
+  board.scrollTo({ left: Math.max(0, x), behavior: smooth ? 'smooth' : 'auto' });
+}
+function nav(dir, big) {
+  const step = { tag: 7, woche: 28, monat: 91 }[prefs.zoom] * (big ? 4 : 1);
+  board.scrollBy({ left: dir * step * G.dw, behavior: 'smooth' });
+}
+function setZoom(z, atX) {
+  if (!ZW[z] || z === prefs.zoom) return;
+  // Ist „heute“ sichtbar, bleibt es an seiner Stelle – sonst der Punkt unter der Maus bzw. die Bildmitte
+  const todayX = (TODAY - G.lo) * G.dw - board.scrollLeft;
+  const keepToday = atX == null && todayX >= 0 && todayX <= timelineWidth();
+  const px = keepToday ? todayX : (atX ?? timelineWidth() / 2);
+  const day = keepToday ? TODAY : G.lo + (board.scrollLeft + px) / G.dw;
+  prefs.zoom = z; savePrefs(); updateButtons();
+  render({ anchorDay: 0, after: () => { board.scrollLeft = (day - G.lo) * G.dw - px; } });
+}
+function updateButtons() {
+  $$('#zoom .btn').forEach(b => b.classList.toggle('on', b.dataset.zoom === prefs.zoom));
+  const prot = LOCAL && LOKAL.protectionActive();
+  $('#lock').textContent = prot ? (LOKAL.needsLogin() ? '🔑' : '🔓') : (locked ? '🔒' : '🔓');
+  $('#lock').title = prot ? (LOKAL.needsLogin() ? 'Schreibgeschützt – mit Passwort anmelden (L)' : 'Angemeldet – zum Abmelden klicken (L)') : 'Bearbeitung sperren/entsperren (L)';
+  $('#lock').classList.toggle('locked', isLocked());
+  document.body.classList.toggle('lock', isLocked());
+  $('#wall').classList.toggle('on', prefs.wall);
+  $('#hint').textContent = (LOCAL && LOKAL.needsLogin()) ? '🔑 Schreibgeschützt: nur Ansicht · zum Bearbeiten 🔑 anklicken und Passwort eingeben'
+    : locked
+    ? '🔒 Gesperrt: nur Ansicht · entsperren mit 🔒 oder Taste L'
+    : 'Ziehen = verschieben · Rand = Dauer · Klick = bearbeiten · Strg+Z = zurück';
+}
+
+/* =====================================================================
+   Tooltip
+   ===================================================================== */
+const tip = $('#tip'); let tipFor = null;
+function tipHTML(el) {
+  if (el.dataset.h) {
+    const n = Number(el.dataset.h);
+    return `<div class="hd" style="border-color:#c084fc">🎉 Feiertag · ${WD[dow(n)]} ${fmtY(n)}</div>${holTipRows(n)}`;
+  }
+  if (el.dataset.hw) {
+    const n = Number(el.dataset.hw), e = Math.min(n + 6, G.lo + G.N - 1);
+    const days = []; for (let x = n; x <= e; x++) if (hols(x).length) days.push(x);
+    return `<div class="hd" style="border-color:#c084fc">🎉 Feiertage in KW ${kw(n)}</div>` +
+      days.map(x => `<div class="hday">${WD[dow(x)]} ${fmt(x)}</div>${holTipRows(x)}`).join('');
+  }
+  if (el.dataset.a) {
+    const x = AB(el.dataset.a); if (!x) return '';
+    const [a, e] = rng('a', x), c = ABS_COL[x.art] || '#94a3b8';
+    const svc = DB.services.filter(s => s.tech === x.person && dn(s.date) <= e && dn(s.date) + s.days - 1 >= a);
+    const prj = DB.projects.filter(p => p.status !== 'abgeschlossen' && [p.pl, ...(p.team || [])].includes(x.person) && dn(p.start) <= e && dn(p.end) >= a);
+    return `<div class="hd" style="border-color:${c}"><span class="id" style="background:${c}">${esc(x.art)}</span>${esc(x.person)}</div>
+    <table>
+      <tr><td>Zeitraum</td><td>${WD[dow(a)]} ${fmtY(a)} – ${WD[dow(e)]} ${fmtY(e)}</td></tr>
+      <tr><td>Dauer</td><td><b>${workdays(a, e)} Arbeitstage</b> · ${e - a + 1} Kalendertage</td></tr>
+      ${x.note ? `<tr><td>Bemerkung</td><td>${esc(x.note)}</td></tr>` : ''}
+      ${svc.length ? `<tr><td style="color:#fdba74">⚠ Einsätze</td><td>${svc.map(s => `${fmt(dn(s.date))} ${esc(s.kunde)}`).join('<br>')}</td></tr>` : ''}
+      ${prj.length ? `<tr><td>Projekte</td><td>${prj.map(p => `<span class="dot" style="background:${p.color}"></span>${esc(p.nr)} ${esc(p.name)}`).join('<br>')}</td></tr>` : ''}
+    </table><div class="foot">Arbeitstage = Mo–Fr ohne bundesweite Feiertage</div>`;
+  }
+  if (el.dataset.p) {
+    const p = P(el.dataset.p); if (!p) return '';
+    const a = dn(p.start), e = dn(p.end), over = p.status !== 'abgeschlossen' && e < TODAY;
+    const svc = DB.services.filter(s => s.projekt === p.uid);
+    const teamAbs = [...new Set([p.pl, ...(p.team || [])].filter(Boolean))].flatMap(n => absOf(n, a, e));
+    return `<div class="hd" style="border-color:${p.color}"><span class="id" style="background:${p.color}">${esc(p.nr)}</span>${esc(p.name)}</div>
+    <table>
+      <tr><td>Kunde</td><td>${esc(p.kunde) || '–'}</td></tr>
+      <tr><td>Ort</td><td>${esc(p.ort) || '–'}</td></tr>
+      <tr><td>Projektleitung</td><td>${esc(p.pl) || '–'}</td></tr>
+      <tr><td>Laufzeit</td><td>${fmtY(a)} – ${fmtY(e)} (${e - a + 1} Tage · KW ${kw(a)}–${kw(e)})</td></tr>
+      <tr><td>Status</td><td><span class="dot" style="background:${STATUS[p.status]}"></span>${p.status}${over ? ' <b style="color:#f87171">· überfällig</b>' : ''}</td></tr>
+      ${p.team?.length ? `<tr><td>Team</td><td>${esc(p.team.join(', '))}</td></tr>` : ''}
+      ${p.ms?.length ? `<tr><td>Meilensteine</td><td>${[...p.ms].sort((x, y) => x.d.localeCompare(y.d)).map(m => '◆ ' + fmt(dn(m.d)) + ' ' + esc(m.t)).join('<br>')}</td></tr>` : ''}
+      ${svc.length ? `<tr><td>Außeneinsätze</td><td>${svc.map(s => '🔧 ' + fmt(dn(s.date)) + ' ' + esc(s.tech)).join('<br>')}</td></tr>` : ''}
+      ${teamAbs.length ? `<tr><td style="color:#7dd3fc">Abwesend</td><td>${teamAbs.map(x => `${esc(x.person)}: ${esc(x.art)} ${fmt(dn(x.start))}–${fmt(dn(x.end))}`).join('<br>')}</td></tr>` : ''}
+      ${p.note ? `<tr><td>Hinweis</td><td>${esc(p.note)}</td></tr>` : ''}
+    </table>
+    <div class="prog"><div style="width:${p.progress}%;background:${p.color}"></div></div><div class="foot">Fortschritt ${p.progress} %</div>`;
+  }
+  const s = SV(el.dataset.s); if (!s) return '';
+  const a = dn(s.date), e = a + s.days - 1, pr = P(s.projekt);
+  return `<div class="hd" style="border-color:var(--svc)"><span class="id" style="background:var(--svc)">🔧 ${esc(s.nr)}</span>Außeneinsatz · ${esc(s.art)}</div>
+  <table>
+    <tr><td>Kunde</td><td>${esc(s.kunde)}</td></tr>
+    <tr><td>Adresse</td><td>${esc(s.ort) || '–'}</td></tr>
+    <tr><td>Techniker</td><td>${esc(s.tech)}</td></tr>
+    <tr><td>Termin</td><td>${WD[dow(a)]} ${fmtY(a)}${s.days > 1 ? ' – ' + WD[dow(e)] + ' ' + fmtY(e) : ''} · KW ${kw(a)}</td></tr>
+    <tr><td>Dauer</td><td>${s.days} ${s.days > 1 ? 'Tage' : 'Tag'}</td></tr>
+    <tr><td>Priorität</td><td>${s.prio === 'hoch' ? '<b style="color:#f87171">HOCH</b>' : 'normal'}</td></tr>
+    ${pr ? `<tr><td>Projekt</td><td><span class="dot" style="background:${pr.color}"></span>${esc(pr.nr)} ${esc(pr.name)}</td></tr>` : ''}
+    ${holRowsFor(a, e)}
+    ${absOf(s.tech, a, e).map(x => `<tr><td style="color:#7dd3fc">⚠ Abwesend</td><td>${esc(s.tech)}: ${esc(x.art)} ${fmt(dn(x.start))}–${fmt(dn(x.end))}</td></tr>`).join('')}
+    ${s.note ? `<tr><td>Bemerkung</td><td>${esc(s.note)}</td></tr>` : ''}
+  </table>`;
+}
+function holRowsFor(a, e) {
+  const l = holidaysBetween(a, e); if (!l.length) return '';
+  return `<tr><td style="color:#f0abfc">⚠ Feiertag</td><td>${l.map(h => `${fmt(h.n)} ${esc(h.name)} <span class="mut">(${holShort(h)})</span>`).join('<br>')}</td></tr>`;
+}
+function showTip(el, x, y, pinned) {
+  const html = tipHTML(el); if (!html) return;
+  const editable = el.dataset.p || el.dataset.s || el.dataset.a;
+  tip.innerHTML = html + (pinned && !isLocked() && editable ? '<div class="act">Nochmal antippen zum Bearbeiten</div>' : '');
+  tip.classList.add('on'); tip.classList.toggle('pinned', !!pinned);
+  tipFor = tipKey(el);
+  placeTip(x, y);
+}
+function tipKey(el) { return el.dataset.p || el.dataset.s || el.dataset.a || 'h' + (el.dataset.h || el.dataset.hw); }
+function placeTip(x, y) {
+  const r = tip.getBoundingClientRect(); let L = x + 18, T = y + 18;
+  if (L + r.width > innerWidth - 8) L = x - r.width - 18;
+  if (T + r.height > innerHeight - 8) T = y - r.height - 18;
+  tip.style.left = Math.max(8, L) + 'px'; tip.style.top = Math.max(8, T) + 'px';
+}
+function hideTip() { tip.classList.remove('on', 'pinned'); tipFor = null; }
+
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || drag) return;
+  const el = e.target.closest?.('#board [data-p], #board [data-s], #board [data-a], #board [data-h], #board [data-hw]');
+  if (el) { if (tipFor !== tipKey(el) || tip.classList.contains('pinned')) showTip(el, e.clientX, e.clientY, false); else placeTip(e.clientX, e.clientY); }
+  else if (!tip.classList.contains('pinned')) hideTip();
+});
+board.addEventListener('scroll', () => { if (!tip.classList.contains('pinned')) hideTip(); }, { passive: true });
+
+/* =====================================================================
+   Ziehen, Verschieben, Laufzeit ändern
+   ===================================================================== */
+let drag = null, suppressClick = false, lastPtr = 'mouse';
+const dragInfo = $('#dragInfo');
+document.addEventListener('pointerdown', e => { lastPtr = e.pointerType; activity(); }, true);
+
+board.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || isLocked()) return;
+  const el = e.target.closest('.bar, .svc, .abs'); if (!el) return;
+  const k = el.classList.contains('svc') ? 's' : el.classList.contains('abs') ? 'a' : 'p';
+  const item = k === 's' ? SV(el.dataset.s) : k === 'a' ? AB(el.dataset.a) : P(el.dataset.p);
+  if (!item) return;
+  const mode = e.target.classList.contains('hdl') ? (e.target.classList.contains('l') ? 'l' : 'r') : 'move';
+  const [a, b] = rng(k, item);
+  const orig = k === 's' ? item.tech : k === 'a' ? item.person : null;
+  drag = { el, k, isS: k !== 'p', item, mode, a, b, na: a, nb: b, x0: e.clientX, y0: e.clientY, sl0: board.scrollLeft,
+    lastX: e.clientX, lastY: e.clientY, moved: false, orig, row: orig, id: e.pointerId, raf: 0 };
+  try { el.setPointerCapture(e.pointerId); } catch {}
+});
+board.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  drag.lastX = e.clientX; drag.lastY = e.clientY;
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return;
+    drag.moved = true; drag.el.classList.add('dragging'); hideTip();
+    drag.raf = requestAnimationFrame(autoScroll);
+  }
+  updateDrag();
+});
+function updateDrag() {
+  const d = drag, dd = Math.round((d.lastX - d.x0 + board.scrollLeft - d.sl0) / G.dw);
+  let a = d.a, b = d.b;
+  if (d.mode === 'move') { a += dd; b += dd; }
+  else if (d.mode === 'l') a = Math.min(a + dd, b);
+  else b = Math.max(b + dd, a);
+  d.na = a; d.nb = b;
+  const off = d.isS ? 1 : 0;
+  d.el.style.left = ((a - G.lo) * G.dw + off) + 'px';
+  d.el.style.width = Math.max(8, (b - a + 1) * G.dw - 2 * off) + 'px';
+  let extra = '';
+  if (d.k !== 'p' && d.mode === 'move') {
+    d.el.style.transform = `translateY(${d.lastY - d.y0}px)`;
+    d.el.style.visibility = 'hidden';
+    const under = document.elementFromPoint(d.lastX, d.lastY)?.closest(d.k === 's' ? '.track[data-tech]' : '.track[data-person]');
+    d.el.style.visibility = '';
+    $$('.track.drop').forEach(t => t.classList.remove('drop'));
+    if (under) { d.row = d.k === 's' ? under.dataset.tech : under.dataset.person; if (d.row !== d.orig) { under.classList.add('drop'); extra = ' → ' + d.row; } }
+  }
+  if (d.k === 's') {
+    const dh = holidaysBetween(a, b);
+    if (dh.length) extra += ' · ⚠ ' + dh.map(x => `${fmt(x.n)} ${x.name} (${holShort(x)})`).join(' · ');
+    const ab = absOf(d.row || d.orig, a, b);
+    if (ab.length) extra += ` · ⚠ ${d.row || d.orig} abwesend (${ab.map(x => x.art).join(', ')})`;
+  }
+  if (d.k === 'a') extra += ` · ${workdays(a, b)} Arbeitstage`;
+  dragInfo.textContent = `${WD[dow(a)]} ${fmt(a)} – ${WD[dow(b)]} ${fmt(b)} · ${b - a + 1} ${b > a ? 'Tage' : 'Tag'}${extra}`;
+  dragInfo.style.display = 'block';
+  dragInfo.style.left = (d.lastX + 16) + 'px'; dragInfo.style.top = (d.lastY - 44) + 'px';
+}
+function autoScroll() {
+  if (!drag || !drag.moved) return;
+  const r = board.getBoundingClientRect(); let v = 0;
+  if (drag.lastX > r.right - 60) v = Math.min(25, (drag.lastX - (r.right - 60)) / 2);
+  else if (drag.lastX < r.left + G.lab + 40) v = -Math.min(25, (r.left + G.lab + 40 - drag.lastX) / 2);
+  if (v) { board.scrollLeft += v; updateDrag(); }
+  drag.raf = requestAnimationFrame(autoScroll);
+}
+async function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null;
+  cancelAnimationFrame(d.raf); dragInfo.style.display = 'none';
+  $$('.track.drop').forEach(t => t.classList.remove('drop'));
+  if (!d.moved) { if (pendingRender) { pendingRender = false; render(); } return; }
+  suppressClick = true; setTimeout(() => { suppressClick = false; }, 300);
+  pendingRender = false;
+  const rowChanged = d.k !== 'p' && d.mode === 'move' && d.row && d.row !== d.orig;
+  if (e.type === 'pointercancel' || (d.na === d.a && d.nb === d.b && !rowChanged)) { render(); return; }
+  const upd = d.k === 's' ? { ...d.item, date: ds(d.na), days: d.nb - d.na + 1, tech: rowChanged ? d.row : d.item.tech }
+    : d.k === 'a' ? { ...d.item, start: ds(d.na), end: ds(d.nb), person: rowChanged ? d.row : d.item.person }
+    : { ...d.item, start: ds(d.na), end: ds(d.nb) };
+  await saveItem(d.k, upd, d.item);
+}
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
+
+/* ---------- Klicks ---------- */
+board.addEventListener('click', e => {
+  if (suppressClick) { suppressClick = false; return; }
+  const sec = e.target.closest('.sec[data-sec]');
+  if (sec) { prefs.collapsed[sec.dataset.sec] = !prefs.collapsed[sec.dataset.sec]; savePrefs(); hideTip(); render(); return; }
+  const hEl = e.target.closest('[data-h], [data-hw]');
+  if (hEl) { showTip(hEl, e.clientX, e.clientY, true); return; }
+  const el = e.target.closest('[data-p], [data-s], [data-a]');
+  if (el) {
+    const id = tipKey(el);
+    if (isLocked() || lastPtr !== 'mouse') {
+      if (!isLocked() && tipFor === id && tip.classList.contains('pinned')) { hideTip(); openEditor(el); }
+      else showTip(el, e.clientX, e.clientY, true);
+      return;
+    }
+    hideTip(); openEditor(el); return;
+  }
+  hideTip();
+  const tr = e.target.closest('.track[data-tech]');
+  if (tr && !isLocked()) {
+    const day = G.lo + Math.floor((e.clientX - tr.getBoundingClientRect().left) / G.dw);
+    openService(null, { tech: tr.dataset.tech, date: ds(day) });
+  }
+  const ta = e.target.closest('.track[data-person]');
+  if (ta && !isLocked()) {
+    const day = G.lo + Math.floor((e.clientX - ta.getBoundingClientRect().left) / G.dw);
+    openAbsence(null, { person: ta.dataset.person, date: ds(day) });
+  }
+});
+document.addEventListener('click', e => { if (!e.target.closest('#board') && !e.target.closest('#tip')) hideTip(); if (!e.target.closest('#filter')) $('#filter').open = false; });
+function openEditor(el) {
+  if (el.dataset.p) openProject(P(el.dataset.p));
+  else if (el.dataset.a) openAbsence(AB(el.dataset.a));
+  else openService(SV(el.dataset.s));
+}
+
+/* ---------- Mausrad-Zoom ---------- */
+board.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const order = ['monat', 'woche', 'tag'], i = order.indexOf(prefs.zoom);
+  const z = order[Math.max(0, Math.min(2, i + (e.deltaY < 0 ? 1 : -1)))];
+  setZoom(z, e.clientX - board.getBoundingClientRect().left - G.lab);
+}, { passive: false });
+
+/* =====================================================================
+   Speichern, Löschen, Rückgängig
+   ===================================================================== */
+async function api(method, url, body) {
+  if (LOCAL) return LOKAL.api(method, url, body);
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText || 'Server nicht erreichbar');
+  return j;
+}
+const undoStack = [];
+const EP = { p: '/api/projects', s: '/api/services', a: '/api/absences' };
+const ARR = { p: 'projects', s: 'services', a: 'absences' };
+function applyLocal(t, obj, remove) {
+  const arr = (DB[ARR[t]] ||= []);
+  const i = arr.findIndex(x => x.uid === (remove ? remove : obj.uid));
+  if (remove) { if (i >= 0) arr.splice(i, 1); }
+  else if (i >= 0) arr[i] = obj; else arr.push(obj);
+  render();
+}
+const label = (t, o) => t === 'p' ? `${o.nr} ${o.name}` : t === 's' ? `${o.nr || 'Einsatz'} ${o.kunde}` : `${o.art} ${o.person} (${fmt(dn(o.start))}–${fmt(dn(o.end))})`;
+async function saveItem(t, obj, before) {
+  try {
+    const r = await api('POST', EP[t], obj);
+    undoStack.push({ t, before: before ? structuredClone(before) : null, uid: r.uid });
+    applyLocal(t, r);
+    toast(`${before ? 'Gespeichert' : 'Angelegt'}: ${label(t, r)}`, { undo: true });
+    return true;
+  } catch (err) { toast('Fehler: ' + err.message, { err: true }); render(); return false; }
+}
+async function deleteItem(t, item) {
+  const ok = await askDialog({ title: 'Wirklich löschen?', text: `„${label(t, item)}“ wird gelöscht.`,
+    buttons: [{ label: 'Abbrechen', value: false, cancel: true }, { label: 'Löschen', value: true, cls: 'danger' }] });
+  if (!ok) return false;
+  try {
+    await api('DELETE', EP[t] + '/' + item.uid);
+    undoStack.push({ t, before: structuredClone(item), uid: item.uid });
+    applyLocal(t, null, item.uid);
+    toast(`Gelöscht: ${label(t, item)}`, { undo: true });
+    return true;
+  } catch (err) { toast('Fehler: ' + err.message, { err: true }); return false; }
+}
+async function undoLast() {
+  const u = undoStack.pop();
+  if (!u) { toast('Nichts zum Rückgängigmachen'); return; }
+  try {
+    if (u.before) { const r = await api('POST', EP[u.t], u.before); applyLocal(u.t, r); }
+    else { await api('DELETE', EP[u.t] + '/' + u.uid); applyLocal(u.t, null, u.uid); }
+    toast('Rückgängig gemacht');
+  } catch (err) { toast('Fehler: ' + err.message, { err: true }); }
+}
+/* Rückfrage im eigenen Fenster (statt confirm – funktioniert auch in abgeschotteten Vorschaufenstern) */
+function askDialog({ title, text, html = false, buttons, closable = true }) {
+  return new Promise(ok => {
+    const d = $('#dlgAsk'), box = $('#askBtns');
+    $('#askTitle').textContent = title;
+    if (html) $('#askText').innerHTML = text; else $('#askText').textContent = text;
+    box.innerHTML = '<span class="sp"></span>';
+    const done = v => { d.close(); ok(v); };
+    buttons.forEach(b => {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
+      el.onclick = () => done(b.value); box.appendChild(el);
+    });
+    d.oncancel = e => { e.preventDefault(); if (closable) { const c = buttons.find(b => b.cancel); done(c ? c.value : false); } };
+    d.showModal(); box.lastElementChild.focus();
+  });
+}
+/* Dialoge speichern per Knopf (kein Formular-Absenden) – Enter in einem Eingabefeld speichert ebenfalls */
+function onSave(formId, handler) {
+  const f = $('#' + formId);
+  f.addEventListener('submit', e => e.preventDefault());
+  const run = () => { if (!f.reportValidity()) return; handler({ target: f, preventDefault() {} }); };
+  f.querySelector('[data-save]').addEventListener('click', run);
+  f.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing && !['TEXTAREA', 'BUTTON', 'A'].includes(e.target.tagName) && e.target.type !== 'button') { e.preventDefault(); run(); }
+  });
+}
+let toastT;
+function toast(msg, { undo = false, err = false } = {}) {
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(msg)}</span>` + (undo ? '<button class="btn sm" id="tUndo">↶ Rückgängig</button>' : '');
+  t.className = 'toast on' + (err ? ' err' : '');
+  if (undo) $('#tUndo').onclick = () => { t.classList.remove('on'); undoLast(); };
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), undo ? 7000 : 3500);
+}
+function guardLocked() {
+  if (LOCAL && LOKAL.needsLogin()) { LOKAL.login(); return true; }
+  if (!locked) return false;
+  toast('Bearbeitung gesperrt – mit 🔒 oder Taste L entsperren');
+  return true;
+}
+
+/* =====================================================================
+   Dialog: Projekt
+   ===================================================================== */
+let editP = null, pColor = PALETTE[0];
+function nextPNr() {
+  const nums = DB.projects.map(p => Number((p.nr.match(/(\d+)\s*$/) || [])[1])).filter(Boolean);
+  return 'P-' + (nums.length ? Math.max(...nums) + 1 : 1001);
+}
+function renderSwatches() {
+  $('#swatches').innerHTML = PALETTE.map(c => `<button type="button" data-c="${c}" class="${c === pColor ? 'on' : ''}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join('') +
+    `<input type="color" value="${pColor}" title="Eigene Farbe">`;
+  $$('#swatches button').forEach(b => b.onclick = () => { pColor = b.dataset.c; renderSwatches(); });
+  $('#swatches input').oninput = e => { pColor = e.target.value; $$('#swatches button').forEach(b => b.classList.remove('on')); };
+}
+function msRow(m = { d: '', t: '' }) {
+  const r = document.createElement('div'); r.className = 'msrow';
+  r.innerHTML = `<input type="date" value="${esc(m.d)}"><input type="text" maxlength="120" placeholder="Bezeichnung, z. B. Abnahme" value="${esc(m.t)}"><button type="button" class="btn sm danger" title="Entfernen">✕</button>`;
+  r.querySelector('button').onclick = () => r.remove();
+  $('#msList').appendChild(r);
+}
+function openProject(p) {
+  if (guardLocked()) return;
+  hideTip(); editP = p || null;
+  const d = p || { nr: nextPNr(), name: '', kunde: '', ort: '', pl: '', start: ds(TODAY), end: ds(TODAY + 27), status: 'geplant', progress: 0, team: [], ms: [], note: '', color: PALETTE[DB.projects.length % PALETTE.length] };
+  const E = $('#formP').elements;
+  for (const k of ['nr', 'name', 'kunde', 'ort', 'pl', 'start', 'end', 'status', 'progress', 'note']) E[k].value = d[k] ?? '';
+  E.team.value = (d.team || []).join(', ');
+  $('#progVal').textContent = d.progress + ' %';
+  pColor = d.color; renderSwatches();
+  $('#msList').innerHTML = ''; (d.ms || []).forEach(msRow);
+  $('#dlgPTitle').textContent = p ? `Projekt ${p.nr} bearbeiten` : 'Neues Projekt';
+  $('#delP').hidden = !p; $('#errP').textContent = '';
+  $('#dlgP').showModal();
+  if (!p) E.name.focus();
+}
+$('#formP').elements.progress.addEventListener('input', e => { $('#progVal').textContent = e.target.value + ' %'; });
+$('#msAdd').onclick = () => msRow();
+onSave('formP', async e => {
+  e.preventDefault();
+  const E = e.target.elements;
+  const o = { ...(editP || {}) };
+  for (const k of ['nr', 'name', 'kunde', 'ort', 'pl', 'start', 'end', 'status', 'note']) o[k] = E[k].value.trim();
+  o.progress = Number(E.progress.value);
+  o.team = E.team.value.split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+  o.ms = $$('#msList .msrow').map(r => ({ d: r.children[0].value, t: r.children[1].value.trim() })).filter(m => m.d);
+  o.color = pColor;
+  if (o.end < o.start) { $('#errP').textContent = 'Das Ende liegt vor dem Start.'; return; }
+  if (await saveItem('p', o, editP)) $('#dlgP').close();
+});
+$('#formP').elements.start.addEventListener('change', e => {
+  const E = $('#formP').elements; if (E.end.value && E.end.value < e.target.value) E.end.value = e.target.value;
+});
+$('#delP').onclick = async () => { if (editP && await deleteItem('p', editP)) $('#dlgP').close(); };
+
+/* =====================================================================
+   Dialog: Außeneinsatz
+   ===================================================================== */
+let editS = null;
+function openService(s, preset = {}) {
+  if (guardLocked()) return;
+  hideTip(); editS = s || null;
+  const d = s || { art: 'Wartung', kunde: '', ort: '', tech: preset.tech || DB.techs[0] || '', date: preset.date || ds(TODAY), days: 1, prio: 'normal', projekt: '', note: '' };
+  $('#selProj').innerHTML = '<option value="">– kein Projekt –</option>' +
+    [...DB.projects].sort((a, b) => a.nr.localeCompare(b.nr)).map(p => `<option value="${p.uid}">${esc(p.nr)} · ${esc(p.name)}</option>`).join('');
+  const E = $('#formS').elements;
+  for (const k of ['art', 'kunde', 'ort', 'tech', 'date', 'days', 'prio', 'projekt', 'note']) E[k].value = d[k] ?? '';
+  $('#dlgSTitle').textContent = s ? `Außeneinsatz ${s.nr} bearbeiten` : 'Neuer Außeneinsatz';
+  $('#delS').hidden = !s; $('#errS').textContent = ''; updateHolHint();
+  $('#dlgS').showModal();
+  if (!s) E.kunde.focus();
+}
+function updateHolHint() {
+  const E = $('#formS').elements;
+  if (!E.date.value) { $('#holHintS').innerHTML = ''; return; }
+  const a = dn(E.date.value), l = holidaysBetween(a, a + Math.max(1, Number(E.days.value) || 1) - 1);
+  $('#holHintS').innerHTML = l.map(h => `⚠ ${WD[dow(h.n)]} ${fmt(h.n)} ist <b>${esc(h.name)}</b> – ${h.reg ? 'Feiertag in: ' + h.reg.map(c => LAENDER[c]).join(', ') : 'bundesweiter Feiertag'}`).join('<br>');
+}
+['date', 'days'].forEach(k => $('#formS').elements[k].addEventListener('input', updateHolHint));
+$('#selProj').addEventListener('change', e => {
+  const p = P(e.target.value), E = $('#formS').elements;
+  if (p) { if (!E.kunde.value) E.kunde.value = p.kunde; if (!E.ort.value) E.ort.value = p.ort; }
+});
+onSave('formS', async e => {
+  e.preventDefault();
+  const E = e.target.elements, o = { ...(editS || {}) };
+  for (const k of ['art', 'kunde', 'ort', 'tech', 'date', 'prio', 'projekt', 'note']) o[k] = E[k].value.trim();
+  o.days = Number(E.days.value) || 1;
+  if (await saveItem('s', o, editS)) $('#dlgS').close();
+});
+$('#delS').onclick = async () => { if (editS && await deleteItem('s', editS)) $('#dlgS').close(); };
+
+/* =====================================================================
+   Dialog: Urlaub / Abwesenheit
+   ===================================================================== */
+let editA = null;
+function openAbsence(x, preset = {}) {
+  if (guardLocked()) return;
+  hideTip(); editA = x || null;
+  let d = x;
+  if (!d) {
+    const s = preset.date ? dn(preset.date) : TODAY, w = dow(s);
+    const e = w >= 1 && w <= 5 ? s + (5 - w) : s;                // standardmäßig bis Freitag dieser Woche
+    d = { person: preset.person || '', art: 'Urlaub', start: ds(s), end: ds(e), note: '' };
+  }
+  const E = $('#formA').elements;
+  for (const k of ['person', 'art', 'start', 'end', 'note']) E[k].value = d[k] ?? '';
+  $('#dlgATitle').textContent = x ? `${x.art} von ${x.person} bearbeiten` : 'Urlaub / Abwesenheit eintragen';
+  $('#delA').hidden = !x; $('#errA').textContent = '';
+  updateAbsInfo();
+  $('#dlgA').showModal();
+  if (!d.person) E.person.focus();
+}
+function updateAbsInfo() {
+  const E = $('#formA').elements;
+  if (!E.start.value || !E.end.value || E.end.value < E.start.value) { $('#absDays').textContent = '–'; $('#absHint').innerHTML = ''; return; }
+  const a = dn(E.start.value), e = dn(E.end.value), pn = E.person.value.trim();
+  $('#absDays').textContent = `${workdays(a, e)} Arbeitstage (${e - a + 1} Kalendertage)`;
+  const svc = DB.services.filter(s => s.tech === pn && dn(s.date) <= e && dn(s.date) + s.days - 1 >= a);
+  const ov = pn ? absOf(pn, a, e, editA?.uid) : [];
+  $('#absHint').innerHTML = [
+    ...svc.map(s => `⚠ Außeneinsatz am ${fmt(dn(s.date))} bei <b>${esc(s.kunde)}</b> ist ${esc(pn)} zugeteilt`),
+    ...ov.map(o => `⚠ Überschneidet sich mit ${esc(o.art)} ${fmt(dn(o.start))}–${fmt(dn(o.end))}`),
+  ].join('<br>');
+}
+['person', 'start', 'end'].forEach(k => $('#formA').elements[k].addEventListener('input', updateAbsInfo));
+$('#formA').elements.start.addEventListener('change', e => {
+  const E = $('#formA').elements; if (E.end.value && E.end.value < e.target.value) E.end.value = e.target.value; updateAbsInfo();
+});
+onSave('formA', async e => {
+  e.preventDefault();
+  const E = e.target.elements, o = { ...(editA || {}) };
+  for (const k of ['person', 'art', 'start', 'end', 'note']) o[k] = E[k].value.trim();
+  if (o.end < o.start) { $('#errA').textContent = '„Bis“ liegt vor „Von“.'; return; }
+  if (await saveItem('a', o, editA)) $('#dlgA').close();
+});
+$('#delA').onclick = async () => { if (editA && await deleteItem('a', editA)) $('#dlgA').close(); };
+
+/* =====================================================================
+   Einstellungen, Hilfe
+   ===================================================================== */
+function openSettings() {
+  const E = $('#formSet').elements;
+  if (LOCAL) LOKAL.renderSettings();
+  E.techs.value = DB.techs.join('\n'); E.employees.value = (DB.employees || []).join('\n'); E.idle.value = prefs.idle; E.lockStart.value = prefs.lockStart ? '1' : '0';
+  $('#dlgSet').showModal();
+}
+onSave('formSet', async e => {
+  e.preventDefault();
+  const E = e.target.elements;
+  prefs.idle = Math.max(0, Number(E.idle.value) || 0); prefs.lockStart = E.lockStart.value === '1'; savePrefs();
+  const techs = E.techs.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (techs.join('\n') !== DB.techs.join('\n')) {
+    try { DB.techs = await api('PUT', '/api/techs', { techs }); } catch (err) { toast('Fehler: ' + err.message, { err: true }); return; }
+  }
+  const employees = E.employees.value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (employees.join('\n') !== (DB.employees || []).join('\n')) {
+    try { DB.employees = await api('PUT', '/api/employees', { employees }); } catch (err) { toast('Fehler: ' + err.message, { err: true }); return; }
+  }
+  $('#dlgSet').close(); render(); toast('Einstellungen gespeichert');
+});
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+/* ---------- Sperre & Wandmodus ---------- */
+function toggleLock() {
+  if (LOCAL && LOKAL.protectionActive()) { if (LOKAL.needsLogin()) LOKAL.login(); else LOKAL.logout(); return; }
+  locked = !locked; hideTip(); updateButtons(); render(); toast(locked ? '🔒 Bearbeitung gesperrt' : '🔓 Bearbeitung freigegeben'); }
+let wakeLock = null;
+async function keepAwake() {
+  try { if (prefs.wall && 'wakeLock' in navigator && document.visibilityState === 'visible') wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+function toggleWall() {
+  prefs.wall = !prefs.wall; savePrefs(); updateButtons();
+  if (prefs.wall) { document.documentElement.requestFullscreen?.().catch(() => {}); keepAwake(); }
+  else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); wakeLock?.release().catch(() => {}); }
+  render();
+}
+document.addEventListener('visibilitychange', keepAwake);
+
+/* ---------- Leerlauf: zurück zu „Heute“, Datumswechsel ---------- */
+let lastAct = Date.now(), idleDone = true;
+function activity() { lastAct = Date.now(); idleDone = false; }
+['keydown', 'wheel'].forEach(t => document.addEventListener(t, activity, { passive: true, capture: true }));
+setInterval(() => {
+  const t = localToday();
+  if (t !== TODAY) { TODAY = t; if (!LOCAL && !dialogOpen()) { location.reload(); return; } render(); }   // täglich frisch laden (Server-Variante)
+  if (!idleDone && prefs.idle > 0 && Date.now() - lastAct > prefs.idle * 60000 && !document.querySelector('dialog[open]') && !drag) {
+    idleDone = true; hideTip(); $('#filter').open = false;
+    if ($('#search').value) { $('#search').value = ''; render(); }
+    board.scrollTo({ top: 0 }); scrollToday(true);
+  }
+}, 20000);
+
+/* ---------- Tastatur ---------- */
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
+  const tag = e.target.tagName;
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) { if (e.key === 'Escape') e.target.blur(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!guardLocked()) undoLast(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (k === 'ArrowLeft') { e.preventDefault(); nav(-1, e.shiftKey); }
+  else if (k === 'ArrowRight') { e.preventDefault(); nav(1, e.shiftKey); }
+  else if (k === 'h' || k === 'H' || k === 'Home') scrollToday(true);
+  else if (k === '1') setZoom('tag'); else if (k === '2') setZoom('woche'); else if (k === '3') setZoom('monat');
+  else if (k === 'n' || k === 'N') { e.preventDefault(); openProject(); }
+  else if (k === 'e' || k === 'E') { e.preventDefault(); openService(); }
+  else if (k === 'u' || k === 'U') { e.preventDefault(); openAbsence(); }
+  else if (k === 'l' || k === 'L') toggleLock();
+  else if (k === 'f' || k === 'F') toggleWall();
+  else if (k === '/') { e.preventDefault(); $('#search').focus(); }
+  else if (k === '?') $('#dlgHelp').showModal();
+  else if (k === 'Escape') hideTip();
+});
+
+/* ---------- Schaltflächen ---------- */
+$$('#zoom .btn').forEach(b => b.onclick = () => setZoom(b.dataset.zoom));
+$('#prev').onclick = () => nav(-1); $('#next').onclick = () => nav(1); $('#today').onclick = () => scrollToday(true);
+$('#newP').onclick = () => openProject(); $('#newS').onclick = () => openService(); $('#newA').onclick = () => openAbsence();
+$('#lock').onclick = toggleLock; $('#wall').onclick = toggleWall;
+$('#settings').onclick = openSettings; $('#help').onclick = () => $('#dlgHelp').showModal();
+let searchT; $('#search').addEventListener('input', () => { clearTimeout(searchT); searchT = setTimeout(() => render(), 150); });
+$('#filterbox').addEventListener('change', e => {
+  const st = e.target.dataset.st; if (!st) return;
+  prefs.filter[st] = e.target.checked; savePrefs(); render();
+});
+
+/* =====================================================================
+   Verbindung zum Server (Live-Updates)
+   ===================================================================== */
+let offlineSince = null;
+function setLive(on) {
+  const l = $('#live'); l.classList.toggle('off', !on);
+  l.title = on ? 'Verbindung zum Server: live' : 'Verbindung zum Server: getrennt';
+  if (!on && offlineSince === null) offlineSince = Date.now();
+  if (on && offlineSince !== null) {
+    const lange = Date.now() - offlineSince > 60000;
+    offlineSince = null; $('#offline').hidden = true;
+    // Nach längerer Unterbrechung (z. B. Server-Neustart/Update) Seite frisch laden – aber nie mitten in einer Eingabe
+    if (lange) reloadWhenIdle();
+  }
+}
+function dialogOpen() { return !!document.querySelector('dialog[open]') || !!drag; }
+function reloadWhenIdle() {
+  if (!dialogOpen()) { location.reload(); return; }
+  setTimeout(reloadWhenIdle, 5000);
+}
+// Hinweis auf der Tafel, wenn die Verbindung länger als 10 Sekunden fehlt
+setInterval(() => { if (offlineSince !== null && Date.now() - offlineSince > 10000) $('#offline').hidden = false; }, 2000);
+
+function receive(data) {
+  if (G && data.version === DB.version && data.updated === DB.updated) return;
+  DB = data; render();
+}
+let es = null;
+function connect() {
+  es = new EventSource('/api/events');
+  es.onmessage = ev => { setLive(true); receive(JSON.parse(ev.data)); };
+  es.onerror = () => {
+    setLive(false);
+    // EventSource verbindet sich meist selbst neu – falls nicht, nach 5 s neu aufbauen
+    if (es.readyState === EventSource.CLOSED) { es.close(); setTimeout(connect, 5000); }
+  };
+}
+// Sicherheitsnetz, falls Live-Updates im Netz blockiert werden
+if (!LOCAL) setInterval(async () => { try { const d = await api('GET', '/api/data'); setLive(true); receive(d); } catch { setLive(false); } }, 30000);
+
+/* ---------- Bedienung wie ein Programm: kein Kontextmenü, kein „Alles markieren“ außerhalb von Eingabefeldern ---------- */
+const isField = el => el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable);
+document.addEventListener('contextmenu', e => { if (!isField(e.target)) e.preventDefault(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isField(e.target)) e.preventDefault(); }, true);
+
+updateButtons();
+if (prefs.wall) keepAwake();
+if (LOCAL) LOKAL.start(); else connect();
+
+</script>
+</body>
+</html>
