@@ -19,7 +19,7 @@ const LOKAL = (() => {
   let guards = [];           // zuletzt gespeicherte Änderungen – Nachkontrolle gegen gleichzeitiges Überschreiben
   let started = false, blocked = false, blockReason = '';
   let saving = false, saveAgain = false, saveT = 0, state = 'init', stateInfo = '';
-  let unlocked = false, lastTouch = Date.now(), wrong = 0, parseFails = 0, readFails = 0;
+  let lastTouch = Date.now(), wrong = 0, parseFails = 0, readFails = 0;
 
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
   const EMPTY = () => ({ version: 1, techs: [], employees: [], projects: [], services: [], absences: [] });
@@ -196,8 +196,6 @@ const LOKAL = (() => {
   }
   const prot = () => !!(started && DB && DB.schutz && DB.schutz.aktiv);
   L.protectionActive = prot;
-  L.needsLogin = () => prot() && !unlocked;
-  const canEdit = () => !L.needsLogin();
   async function verify(pw) {
     if (wrong) await sleep(Math.min(8000, 500 * 2 ** wrong));          // Bremse gegen Durchprobieren
     const ok = (await hashPw(pw, DB.schutz.salt, DB.schutz.iter)) === DB.schutz.hash;
@@ -213,7 +211,7 @@ const LOKAL = (() => {
     return new Promise(done => {
       const d = document.createElement('dialog'); d.className = 'ask';
       d.innerHTML = `<h2>${esc(title)}</h2><div class="asktext">${text}</div>
-        <div class="fg" style="grid-template-columns:1fr;margin-top:10px">${fields.map(f => `<label>${esc(f)}<input type="password" autocomplete="new-password"></label>`).join('')}</div>
+        <div class="fg" style="grid-template-columns:1fr;margin-top:10px">${fields.map(f => typeof f === 'string' ? { label: f, type: 'password' } : f).map(f => `<label>${esc(f.label)}<input type="${f.type}" autocomplete="${f.type === 'password' ? 'new-password' : 'name'}"></label>`).join('')}</div>
         <div class="err"></div><div class="actions"><span class="sp"></span><button type="button" class="btn" data-x>Abbrechen</button><button type="button" class="btn pri" data-ok>${esc(okLabel)}</button></div>`;
       document.body.appendChild(d);
       const inputs = [...d.querySelectorAll('input')], err = d.querySelector('.err'), okBtn = d.querySelector('[data-ok]');
@@ -222,7 +220,7 @@ const LOKAL = (() => {
         okBtn.disabled = true; err.textContent = 'Wird geprüft …';
         const vals = inputs.map(i => i.value), e = validate ? await validate(vals) : null;
         okBtn.disabled = false;
-        if (e) { err.textContent = e; inputs.forEach(i => { i.value = ''; }); inputs[0].focus(); return; }
+        if (e) { err.textContent = e; inputs.forEach(i => { if (i.type === 'password') i.value = ''; }); inputs[0].focus(); return; }
         end(vals);
       };
       d.querySelector('[data-x]').onclick = () => end(null);
@@ -232,50 +230,123 @@ const LOKAL = (() => {
       d.showModal(); inputs[0].focus();
     });
   }
-  L.login = async () => {
-    if (!prot()) return true;
-    const r = await pwDialog({ title: 'Anmelden zum Bearbeiten', okLabel: 'Anmelden', fields: ['Passwort'],
-      text: 'Die Plantafel ist schreibgeschützt. Ansehen kann jeder – zum Ändern bitte das Passwort eingeben.',
-      validate: async ([p]) => (await verify(p)) ? null : 'Falsches Passwort.' });
+  /* ---------- Immer nur EINE Person bearbeitet – alle anderen sehen zu ---------- */
+  const LOCK_FILE = 'bearbeitung.json';
+  const BEAT_MS = TEST_OPFS ? 1500 : 10000, STALE_MS = TEST_OPFS ? 6000 : 35000;
+  const myId = (() => { try { let v = sessionStorage.getItem('plantafel-tab'); if (!v) { v = uid(); sessionStorage.setItem('plantafel-tab', v); } return v; } catch { return uid(); } })();
+  let editing = false, editSince = null, holder = null, newerData = '';
+  const myName = () => { try { return localStorage.getItem('plantafel-name') || ''; } catch { return ''; } };
+  L.editing = () => editing;
+  const fresh = l => !!(l && l.id && Date.now() - l.beat < STALE_MS);
+  async function readLock() {
+    try { const l = JSON.parse(await (await (await dir.getFileHandle(LOCK_FILE)).getFile()).text()); return l && l.id ? l : null; }
+    catch (e) { if (e.name === 'NotFoundError' || e instanceof SyntaxError) return null; throw e; }
+  }
+  const writeLock = o => writeFs(LOCK_FILE, JSON.stringify(o));
+  async function acquire(force) {
+    const l = await readLock();
+    if (fresh(l) && l.id !== myId && !force) return { ok: false, holder: l };
+    await writeLock({ id: myId, name: myName(), since: new Date().toISOString(), beat: Date.now(), app: VERSION });
+    await sleep(TEST_OPFS ? 300 : 700);                     // wollen zwei gleichzeitig: wer zuletzt schrieb, gewinnt
+    const c = await readLock();
+    return c && c.id === myId ? { ok: true } : { ok: false, holder: c };
+  }
+  async function release() { try { const l = await readLock(); if (l && l.id === myId) await writeLock({ id: null, frei: true, beat: 0 }); } catch {} }
+  const timeOf = iso => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  L.statusText = () => editing ? `✏️ Sie bearbeiten seit ${timeOf(editSince)} Uhr – alle anderen sehen zu`
+    : holder ? `👁 Nur Ansicht – ${holder.name || 'jemand'} bearbeitet seit ${timeOf(holder.since)} Uhr`
+    : '👁 Nur Ansicht – niemand bearbeitet gerade';
+  async function askName() {
+    if (myName()) return true;
+    const r = await pwDialog({ title: 'Ihr Name', okLabel: 'Weiter', text: 'Wird den anderen angezeigt, solange Sie bearbeiten.',
+      fields: [{ label: 'Name', type: 'text' }], validate: async ([n]) => n.trim().length < 2 ? 'Bitte einen Namen eingeben.' : null });
     if (!r) return false;
-    unlocked = true; lastTouch = Date.now(); updateButtons(); render();
-    toast(`🔓 Bearbeiten freigegeben – automatische Abmeldung nach ${RELOCK_MIN} Minuten ohne Bedienung`);
+    try { localStorage.setItem('plantafel-name', r[0].trim().slice(0, 40)); } catch {}
+    return true;
+  }
+  L.requestEdit = async () => {
+    if (editing) return true;
+    if (!started || blocked) { toast(blocked ? 'Bearbeiten nicht möglich – ' + blockReason : 'Die Plantafel ist noch nicht geöffnet', { err: true }); return false; }
+    if (newerData) { toast(`Bearbeiten nicht möglich: Die Daten stammen von Version ${newerData} – bitte die aktuelle Plantafel.html verwenden.`, { err: true }); return false; }
+    if (prot()) {
+      const p = await pwDialog({ title: 'Bearbeiten – Passwort', okLabel: 'Bearbeiten', fields: ['Passwort'],
+        text: 'Die Plantafel ist schreibgeschützt. Ansehen kann jeder – zum Ändern bitte das Passwort eingeben.',
+        validate: async ([x]) => (await verify(x)) ? null : 'Falsches Passwort.' });
+      if (!p) return false;
+    }
+    if (!(await askName())) return false;
+    let r;
+    try { r = await acquire(false); } catch (e) { toast('Laufwerk nicht erreichbar: ' + e.message, { err: true }); return false; }
+    if (!r.ok && r.holder) {
+      const h = r.holder, n = esc(h.name || 'Jemand');
+      const a = await askDialog({ title: 'Wird gerade bearbeitet', html: true,
+        text: `<p><b>${n}</b> bearbeitet die Plantafel seit ${timeOf(h.since)} Uhr. Es kann immer nur eine Person gleichzeitig bearbeiten – Sie sehen alle Änderungen automatisch.</p>
+               <p>Nur übernehmen, wenn ${n} nicht mehr am Platz ist. Bereits gemachte Änderungen bleiben erhalten.</p>`,
+        buttons: [{ label: 'Bearbeitung übernehmen', value: 'force', cls: 'danger' }, { label: 'Nur ansehen', value: 'no', cls: 'pri', cancel: true }] });
+      if (a !== 'force') return false;
+      try { r = await acquire(true); } catch (e) { toast('Laufwerk nicht erreichbar: ' + e.message, { err: true }); return false; }
+    }
+    if (!r.ok) { toast('Jemand anderes hat gerade mit dem Bearbeiten begonnen.', { err: true }); return false; }
+    await poll(true);                                          // neuesten Stand laden, bevor bearbeitet wird
+    editing = true; holder = null; editSince = new Date().toISOString(); lastTouch = Date.now();
+    hideTip(); updateButtons(); render(); indicator();
+    toast(`✏️ Sie bearbeiten jetzt – alle anderen sehen zu. Zum Beenden ✅ klicken (automatisch nach ${RELOCK_MIN} Min. ohne Bedienung).`);
     return true;
   };
-  L.logout = (why) => { unlocked = false; hideTip(); updateButtons(); render(); toast(why || '🔑 Abgemeldet – nur noch Ansicht'); };
+  L.endEdit = async (why) => {
+    if (!editing) return;
+    await L.save();
+    editing = false; editSince = null; await release();
+    hideTip(); updateButtons(); render(); indicator();
+    toast(why || '✅ Bearbeitung beendet – jetzt kann jemand anderes bearbeiten');
+  };
   ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { lastTouch = Date.now(); }, true));
-  setInterval(() => {
-    if (unlocked && prot() && Date.now() - lastTouch > RELOCK_MIN * 60000 && !document.querySelector('dialog[open]'))
-      L.logout('🔑 Automatisch abgemeldet (keine Bedienung) – nur noch Ansicht');
-  }, 30000);
+  // Herzschlag: Sperre lebendig halten, Übernahme durch andere erkennen, nach Inaktivität beenden
+  setInterval(async () => {
+    if (!editing) return;
+    if (Date.now() - lastTouch > RELOCK_MIN * 60000 && !document.querySelector('dialog[open]')) { L.endEdit('✅ Bearbeitung automatisch beendet (keine Bedienung) – nur noch Ansicht'); return; }
+    try {
+      const l = await readLock();
+      if (l && l.id !== myId && fresh(l)) {
+        editing = false; editSince = null; holder = l;
+        if (L.dirty()) await flush();                          // letzte eigene Änderungen noch sichern
+        hideTip(); updateButtons(); render(); indicator();
+        toast(`👁 ${l.name || 'Jemand'} hat die Bearbeitung übernommen – Sie sehen jetzt zu.`, { err: true });
+      } else await writeLock({ id: myId, name: myName(), since: editSince, beat: Date.now(), app: VERSION });
+    } catch {}
+  }, BEAT_MS);
+  window.addEventListener('pagehide', () => { if (editing) release(); });
+  async function needEdit() { return editing || await L.requestEdit(); }
 
   async function protActivate() {
-    if (prot()) return;
+    if (prot() || !(await needEdit())) return;
     const r = await pwDialog({ title: 'Passwortschutz aktivieren', okLabel: 'Schutz aktivieren',
       fields: ['Neues Passwort (mindestens 6 Zeichen)', 'Passwort wiederholen'],
-      text: `Danach kann jeder die Plantafel <b>ansehen</b>, aber nur mit diesem Passwort <b>ändern</b>.
+      text: `Danach kann jeder die Plantafel <b>ansehen</b>, aber nur mit diesem Passwort <b>bearbeiten</b>.
         Ausschalten oder ändern kann den Schutz nur, wer das Passwort kennt.<br><br>
         <b>Passwort gut aufbewahren</b> – es kann nicht wiederhergestellt werden.`,
       validate: async ([a, b]) => a.length < 6 ? 'Mindestens 6 Zeichen.' : a !== b ? 'Die beiden Eingaben stimmen nicht überein.' : null });
     if (!r) return;
-    DB.schutz = await newProtection(r[0]); unlocked = true; lastTouch = Date.now();
+    DB.schutz = await newProtection(r[0]);
     changed(true); updateButtons(); render(); renderSettingsSoon();
-    toast('🔑 Passwortschutz aktiviert – Sie sind angemeldet');
+    toast('🔑 Passwortschutz aktiviert');
   }
   async function protChange() {
+    if (!(await needEdit())) return;
     const r = await pwDialog({ title: 'Passwort ändern', okLabel: 'Passwort ändern',
       fields: ['Bisheriges Passwort', 'Neues Passwort (mindestens 6 Zeichen)', 'Neues Passwort wiederholen'], text: '',
       validate: async ([o, a, b]) => !(await verify(o)) ? 'Das bisherige Passwort ist falsch.' : a.length < 6 ? 'Das neue Passwort braucht mindestens 6 Zeichen.' : a !== b ? 'Die neuen Passwörter stimmen nicht überein.' : null });
     if (!r) return;
-    DB.schutz = await newProtection(r[1]); unlocked = true;
+    DB.schutz = await newProtection(r[1]);
     changed(true); renderSettingsSoon(); toast('🔑 Passwort geändert');
   }
   async function protOff() {
+    if (!(await needEdit())) return;
     const r = await pwDialog({ title: 'Passwortschutz ausschalten', okLabel: 'Schutz ausschalten', fields: ['Passwort'],
-      text: 'Danach kann wieder jeder die Plantafel ändern.',
+      text: 'Danach kann wieder jeder die Plantafel bearbeiten (immer nur eine Person gleichzeitig).',
       validate: async ([p]) => (await verify(p)) ? null : 'Falsches Passwort – der Schutz bleibt aktiv.' });
     if (!r) return;
-    delete DB.schutz; unlocked = false;
+    delete DB.schutz;
     changed(true); updateButtons(); render(); renderSettingsSoon(); toast('Passwortschutz ausgeschaltet');
   }
 
@@ -284,7 +355,7 @@ const LOKAL = (() => {
     if (method === 'GET' && url === '/api/data') return DB;
     if (!started) throw new Error('Die Plantafel ist noch nicht geöffnet');
     if (blocked) throw new Error('Bearbeiten nicht möglich – ' + blockReason);
-    if (!canEdit()) throw new Error('Schreibgeschützt – zum Bearbeiten mit 🔑 anmelden');
+    if (!editing) throw new Error('Nur Ansicht – zum Bearbeiten oben ✏️ anklicken');
     let m, out;
     if (url === '/api/projects' && method === 'POST') { out = cleanProject(body); upsert(DB.projects, out); }
     else if ((m = url.match(/^\/api\/projects\/(.+)$/)) && method === 'DELETE') {
@@ -315,6 +386,11 @@ const LOKAL = (() => {
     b.hidden = false;
     const t = { init: 'Öffnen …', ok: 'Gespeichert', pending: 'Speichert …', saving: 'Speichert …', error: 'Nicht gespeichert!', offline: 'Laufwerk fehlt', blocked: 'Gesperrt' };
     const s = blocked ? 'blocked' : (state === 'ok' && L.dirty()) ? 'pending' : state;
+    if (started && !blocked && !editing && !L.dirty() && (s === 'ok' || s === 'init')) {
+      b.lastChild.textContent = holder ? `👁 ${holder.name || 'Jemand'} bearbeitet` : '👁 Ansicht';
+      b.classList.remove('dirty', 'blocked'); b.classList.add('view'); b.title = L.statusText(); return;
+    }
+    b.classList.remove('view');
     b.lastChild.textContent = t[s] || s;
     b.classList.toggle('dirty', s === 'pending' || s === 'saving');
     b.classList.toggle('blocked', ['error', 'offline', 'blocked'].includes(s));
@@ -401,6 +477,7 @@ const LOKAL = (() => {
           if (lost.n) merged = apply(merged, lost, remote).out;
         }
         if (cur) await dailyBackup(cur.text);
+        merged.app = VERSION;                                               // mit welcher Version gespeichert
         const text = JSON.stringify(merged, null, 2);
         await writeFs(FILE, text);
         const after = await readFsFile();                                   // prüfen: ist unser Stand angekommen?
@@ -427,8 +504,23 @@ const LOKAL = (() => {
   L.save = async () => { clearTimeout(saveT); await flush(); return !L.dirty(); };
 
   /* ---------- Änderungen anderer nachladen ---------- */
-  async function poll() {
+  // Daten von einer neueren Plantafel-Version? Dann nicht bearbeiten (sonst könnten neue Angaben verloren gehen)
+  const verNum = v => String(v || '0').split('.').map(Number).reduce((a, x) => a * 1000 + (x || 0), 0);
+  function checkVersion(d) {
+    const nv = d && d.app && verNum(d.app) > verNum(VERSION) ? d.app : '';
+    if (nv === newerData) return;
+    newerData = nv;
+    if (nv) { warn(`⚠ Diese Plantafel.html (Version ${esc(VERSION)}) ist älter als die Daten (Version ${esc(nv)}).<br><small>Bitte die aktuelle Plantafel.html vom Laufwerk verwenden. Ansehen geht weiter, Bearbeiten ist gesperrt.</small>`); if (editing) L.endEdit(); }
+    else if (!blocked) warn('');
+  }
+  async function poll(force) {
     if (!started || saving || !dir) return;
+    if (!editing) {
+      try {
+        const l = await readLock(), nh = fresh(l) && l.id !== myId ? l : null;
+        if ((nh && nh.id + nh.since) !== (holder && holder.id + holder.since)) { holder = nh; updateButtons(); indicator(); }
+      } catch {}
+    }
     let f;
     try { f = await readFsFile(); readFails = 0; if (state === 'offline') { setState('ok'); if (L.dirty()) scheduleSave(0); } }
     catch (e) { if (++readFails >= 2) setState('offline', e.message); return; }
@@ -442,7 +534,7 @@ const LOKAL = (() => {
     const lost = lostChanges(remote);
     baseText = f.text; base = remote; DB = clone(remote);
     if (lost.n) { DB = apply(remote, lost, remote).out; scheduleSave(0); }   // eigene Änderung wurde überschrieben → erneut speichern
-    if (!prot()) unlocked = false;
+    checkVersion(remote);
     render(); updateButtons(); indicator();
     if (prot() && !wasProt) toast('🔑 Der Passwortschutz wurde eingeschaltet – Bearbeiten nur noch mit Passwort');
   }
@@ -466,6 +558,9 @@ const LOKAL = (() => {
       data = demo ? demoData() : EMPTY();
     }
     DB = data; base = neu ? normalize(EMPTY()) : clone(data); started = true;
+    checkVersion(data);
+    try { const l = await readLock(); if (l && l.id === myId) await release(); } catch {}   // nach Neuladen: eigene alte Sperre freigeben
+    if (neu) await L.requestEdit();                                             // wer neu anlegt, bearbeitet zuerst
     await notfallCheck();
     render(); updateButtons(); setState('ok');
     if (L.dirty()) scheduleSave(0);
@@ -481,7 +576,7 @@ const LOKAL = (() => {
       text: `Am ${d.toLocaleDateString('de-DE')} um ${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr konnten ${ops.n} Änderung(en) nicht mehr gespeichert werden (z. B. weil das Laufwerk nicht erreichbar war). Jetzt übernehmen? Änderungen anderer bleiben dabei erhalten.`,
       buttons: [{ label: 'Verwerfen', value: false }, { label: 'Übernehmen', value: true, cls: 'pri' }] });
     if (!yes) { localStorage.removeItem(notKey()); return; }
-    if (prot() && !(await L.login())) { toast('Ohne Anmeldung können die Änderungen nicht übernommen werden – sie bleiben für den nächsten Start gespeichert.', { err: true }); return; }
+    if (!(await L.requestEdit())) { toast('Ohne Bearbeiten-Recht können die Änderungen nicht übernommen werden – sie bleiben für den nächsten Start gespeichert.', { err: true }); return; }
     DB = apply(DB, ops, normalize(n.base)).out;
   }
 
@@ -546,12 +641,16 @@ const LOKAL = (() => {
     const hint = $('#formSet p.mut');
     if (hint) hint.textContent = 'Techniker- und Mitarbeiterliste gelten für alle. Inaktivität und „Sperre beim Start“ gelten nur für diesen PC.';
     const box = $('#lokalSet'); box.hidden = false;
+    const ls = $('#formSet [name=lockStart]'); if (ls) ls.closest('label').hidden = true;   // zentral: Ansicht ist Standard
     const p = prot(), s = DB.schutz;
     box.innerHTML = `<div class="lokalbox"><h3>🔑 Passwortschutz</h3>
         <div class="row2">${p ? `<b style="color:#22c55e">Aktiv</b> seit ${new Date(s.seit).toLocaleDateString('de-DE')} – ansehen kann jeder, ändern nur mit Passwort.`
           : '<b>Aus</b> – jeder, der die Plantafel öffnet, kann ändern.'}<span class="sp"></span>
           ${p ? '<button type="button" class="btn sm" id="pwChange">Passwort ändern …</button><button type="button" class="btn sm danger" id="pwOff">Schutz ausschalten …</button>'
               : '<button type="button" class="btn sm pri" id="pwOn">Passwortschutz aktivieren …</button>'}</div></div>
+      <div class="lokalbox" style="margin-top:10px"><h3>Bearbeiten</h3>
+        <div class="row2">${esc(L.statusText())}<span class="sp"></span>Ihr Name: <b>${esc(myName() || '–')}</b>
+          <button type="button" class="btn sm" id="nameChg">Ändern …</button></div></div>
       <div class="lokalbox" style="margin-top:10px"><h3>Speicherort &amp; Sicherungen</h3>
         <div class="row2">Daten: <b>${dir ? 'Ordner „' + esc(dir.name) + '“' : '–'}</b> · Datei <i>${FILE}</i> · speichert automatisch
           <span class="sp"></span>${window.showDirectoryPicker && !TEST_OPFS ? '<button type="button" class="btn sm" id="lkFolder">Anderen Ordner wählen …</button>' : ''}</div>
@@ -560,6 +659,7 @@ const LOKAL = (() => {
         <div class="mut">Tägliche Sicherungen im Unterordner „${BK_DIR}“ (Stand vor der ersten Änderung des Tages, die letzten ${BK_MAX}):</div>
         <div class="bklist" id="lkList"><div class="bkrow mut">wird geladen …</div></div></div>`;
     const on = (id, fn) => { const el = $('#' + id); if (el) el.onclick = fn; };
+    on('nameChg', async () => { try { localStorage.removeItem('plantafel-name'); } catch {} if (await askName()) L.renderSettings(); });
     on('pwOn', protActivate); on('pwChange', protChange); on('pwOff', protOff);
     on('lkExport', () => {
       const a = document.createElement('a');
@@ -567,7 +667,7 @@ const LOKAL = (() => {
       a.href = URL.createObjectURL(new Blob([JSON.stringify(exp, null, 2)], { type: 'application/json' }));
       a.download = `plantafel-export-${todayStr()}.json`; document.body.appendChild(a); a.click(); a.remove();
     });
-    on('lkImport', () => { if (!canEdit() && !blocked) { L.login(); return; } $('#lkFile').click(); });
+    on('lkImport', async () => { if (!blocked && !(await needEdit())) return; $('#lkFile').click(); });
     $('#lkFile').onchange = async e => { const f = e.target.files[0]; if (f) await useData(await f.text(), 'Datei „' + f.name + '“'); e.target.value = ''; };
     on('lkFolder', async () => { await L.save(); if (await pickFolder()) { $('#dlgSet').close(); started = false; await load(); } });
     const list = await listBackups(), el = $('#lkList'); if (!el) return;
@@ -577,7 +677,7 @@ const LOKAL = (() => {
       const d = b.name.match(/(\d{4})-(\d{2})-(\d{2})/);
       r.innerHTML = `<span>Sicherung vom <b>${d[3]}.${d[2]}.${d[1]}</b></span><span class="sp"></span>`;
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn sm'; btn.textContent = 'Wiederherstellen';
-      btn.onclick = async () => { if (!canEdit()) { if (!(await L.login())) return; } useData(await b.read(), `Sicherung vom ${d[3]}.${d[2]}.${d[1]}`); };
+      btn.onclick = async () => { if (!blocked && !(await needEdit())) return; useData(await b.read(), `Sicherung vom ${d[3]}.${d[2]}.${d[1]}`); };
       r.appendChild(btn); el.appendChild(r);
     });
   };

@@ -1,5 +1,5 @@
-// Test der zentralen Variante (Plantafel.html): zwei „Personen“ (zwei Fenster) auf derselben Datei,
-// automatisches Speichern + Zusammenführen, Passwortschutz.
+// Test der zentralen Variante (Plantafel.html): immer nur EINE Person bearbeitet, andere sehen zu;
+// Übergabe, Übernahme, PC-Ausfall, Passwortschutz, Versionsprüfung, beschädigte Datei.
 // Aufruf: Plantafel.html über http bereitstellen, dann  node zentral-test.js http://127.0.0.1:8765/Plantafel.html  [Bildordner]
 const { chromium } = require('playwright');
 const URL = (process.argv[2] || 'http://127.0.0.1:8765/Plantafel.html') + '?test-opfs';
@@ -13,96 +13,101 @@ const ok = (name, cond, extra = '') => { console.log((cond ? 'OK    ' : 'FEHLER'
   const errs = [];
   const page = async () => { const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message)); return p; };
   const file = p => p.evaluate(async () => { const r = await navigator.storage.getDirectory(); try { return JSON.parse(await (await (await r.getFileHandle('plantafel.json')).getFile()).text()); } catch { return null; } });
+  const writeFile = (p, text) => p.evaluate(async t => { const r = await navigator.storage.getDirectory(); const w = await (await r.getFileHandle('plantafel.json', { create: true })).createWritable(); await w.write(t); await w.close(); }, text);
   const ask = async (p, label) => { await p.waitForSelector('#dlgAsk[open]'); await p.click(`#askBtns button:has-text("${label}")`); await p.waitForTimeout(300); };
-  const until = async (fn, ms = 8000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn()) return true; await new Promise(r => setTimeout(r, 250)); } return false; };
+  const until = async (fn, ms = 10000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await fn().catch(() => false)) return true; await new Promise(r => setTimeout(r, 250)); } return false; };
   const btn = p => p.textContent('#saveBtn');
-  // Beispieldaten liegen im November 2026 – dorthin scrollen (Test soll nicht vom heutigen Datum abhängen)
+  const editing = p => p.evaluate(() => LOKAL.editing());
   const toNov = p => p.evaluate(() => { board.scrollLeft = (dn('2026-11-01') - G.lo) * G.dw; });
-  const pw = async (p, values, okText) => {
-    await p.waitForSelector('dialog.ask[open] input[type=password]');
-    const inputs = await p.$$('dialog.ask[open] input[type=password]');
+  const fill = async (p, values, okText) => {
+    await p.waitForSelector('dialog.ask[open] input');
+    const inputs = await p.$$('dialog.ask[open] input');
     for (let i = 0; i < values.length; i++) await inputs[i].fill(values[i]);
     await p.click(`dialog.ask[open] button:has-text("${okText}")`);
   };
+  const newProject = async (p, name) => { await p.keyboard.press('n'); await p.waitForSelector('#dlgP[open]'); await p.fill('#formP [name=name]', name); await p.click('#formP [data-save]'); };
 
-  // 1) Person A richtet ein
-  const A = await page(); await A.goto(URL); await ask(A, 'Mit Beispieldaten'); await A.waitForSelector('.bar');
-  ok('A: Datei angelegt', await until(async () => (await file(A))?.projects?.length === 7));
-  ok('A: Anzeige „Gespeichert“', await until(async () => (await btn(A)).includes('Gespeichert')));
+  // 1) Anna richtet ein (neu → bearbeitet automatisch, fragt Namen)
+  const A = await page(); await A.goto(URL); await ask(A, 'Mit Beispieldaten');
+  await fill(A, ['Anna'], 'Weiter');
+  ok('A: bearbeitet nach dem Anlegen', await until(() => editing(A)));
+  ok('A: Datei angelegt, mit Versionsnummer', await until(async () => { const d = await file(A); return d?.projects?.length === 7 && d.app === await A.evaluate(() => VERSION); }));
+  ok('A: Knopf ✅ (Bearbeiten beenden)', (await A.textContent('#lock')) === '✅');
+  ok('Versionsnummer in der Fußzeile', /^Version \d+\.\d+\.\d+$/.test(await A.textContent('#ver')), await A.textContent('#ver'));
 
-  // 2) Person B öffnet dieselbe Datei
+  // 2) Ben öffnet → sieht nur zu
   const B = await page(); await B.goto(URL); await B.waitForSelector('.bar');
-  ok('B: sieht dieselben Projekte', (await B.locator('.lab[data-p]').count()) === 7);
-
-  // 3) Gleichzeitige Änderungen: A verschiebt ein Projekt, B legt ein Projekt an
-  await toNov(A); await toNov(B); await A.waitForTimeout(300);
-  let bb = await A.locator('.bar').filter({ hasText: 'Pumpstation' }).boundingBox();
-  await A.mouse.move(bb.x + 150, bb.y + 20); await A.mouse.down(); await A.mouse.move(bb.x + 200, bb.y + 20, { steps: 4 }); await A.mouse.move(bb.x + 246, bb.y + 20, { steps: 4 }); await A.mouse.up();
-  await B.keyboard.press('n'); await B.waitForSelector('#dlgP[open]'); await B.fill('#formP [name=name]', 'Projekt von B'); await B.click('#formP [data-save]');
-  ok('Datei enthält beide Änderungen', await until(async () => { const d = await file(A); return d && d.projects.some(p => p.name === 'Projekt von B') && d.projects.find(p => p.nr === 'P-2618').start === '2026-11-12'; }));
-  ok('A sieht das Projekt von B (Nachladen)', await until(async () => (await A.locator('.lab').filter({ hasText: 'Projekt von B' }).count()) === 1));
-  ok('B sieht die Verschiebung von A', await until(async () => (await B.evaluate(() => DB.projects.find(p => p.nr === 'P-2618').start)) === '2026-11-12'));
-
-  // 4) Echt gleichzeitig (gleiche Sekunde): A ändert Urlaub, B ändert einen Einsatz
-  await Promise.all([
-    A.evaluate(() => { const x = DB.absences.find(a => a.person === 'J. Krämer'); return saveItem('a', { ...x, note: 'von A' }, x); }),
-    B.evaluate(() => { const s = DB.services.find(x => x.nr === 'S-1041'); return saveItem('s', { ...s, note: 'von B' }, s); }),
-  ]);
-  ok('Gleichzeitig gespeichert: keine Änderung verloren', await until(async () => { const d = await file(A); return d.absences.find(a => a.person === 'J. Krämer').note === 'von A' && d.services.find(s => s.nr === 'S-1041').note === 'von B'; }));
-
-  // 4b) Ernstfall gezielt: A speichert, danach überschreibt ein „Kollege“ die Datei mit einem veralteten Stand
-  const alt = await A.evaluate(async () => { const r = await navigator.storage.getDirectory(); return (await (await (await r.getFileHandle('plantafel.json')).getFile()).text()); });
-  await A.evaluate(() => { const x = DB.projects.find(p => p.nr === 'P-2614'); return saveItem('p', { ...x, note: 'wichtig von A' }, x); });
-  ok('A: Änderung gespeichert', await until(async () => (await file(A)).projects.find(p => p.nr === 'P-2614').note === 'wichtig von A'));
-  await A.evaluate(async t => { const r = await navigator.storage.getDirectory(); const d = JSON.parse(t); d.services[0].note = 'Kollege'; const w = await (await r.getFileHandle('plantafel.json')).createWritable(); await w.write(JSON.stringify(d, null, 2)); await w.close(); }, alt);
-  ok('Überschriebene Änderung von A automatisch wieder eingespielt (Kollegen-Änderung bleibt)', await until(async () => { const d = await file(A); return d.projects.find(p => p.nr === 'P-2614').note === 'wichtig von A' && d.services[0].note === 'Kollege'; }, 10000));
-
-  // 5) Passwortschutz aktivieren (A)
-  await A.click('#settings'); await A.waitForSelector('#pwOn'); await A.screenshot({ path: IMG + '/30-zentral-einstellungen.png' });
-  await A.click('#pwOn'); await pw(A, ['geheim1', 'geheim2'], 'Schutz aktivieren');
-  ok('Ungleiche Passwörter werden abgelehnt', await until(async () => (await A.textContent('dialog.ask[open] .err')).includes('stimmen nicht')));
-  await pw(A, ['geheim1', 'geheim1'], 'Schutz aktivieren'); await A.waitForTimeout(400);
-  ok('Schutz in Datei gespeichert (nur Prüfwert, kein Klartext)', await until(async () => { const d = await file(A); return d.schutz?.aktiv && !JSON.stringify(d).includes('geheim1'); }));
-  await A.keyboard.press('Escape');
-  ok('A bleibt angemeldet (🔓)', (await A.textContent('#lock')) === '🔓');
-
-  // 6) B wird schreibgeschützt
-  ok('B: nach Nachladen schreibgeschützt (🔑)', await until(async () => (await B.textContent('#lock')) === '🔑'));
-  await B.screenshot({ path: IMG + '/31-zentral-schreibgeschuetzt.png' });
-  const before = JSON.stringify((await file(B)).projects);
-  bb = await B.locator('.bar').filter({ hasText: 'Lagerhalle' }).boundingBox();
-  await B.mouse.move(bb.x + 300, bb.y + 20); await B.mouse.down(); await B.mouse.move(bb.x + 400, bb.y + 20, { steps: 4 }); await B.mouse.up(); await B.waitForTimeout(1500);
-  ok('B: Ziehen ohne Anmeldung ändert nichts', JSON.stringify((await file(B)).projects) === before);
+  ok('B: nur Ansicht, zeigt wer bearbeitet', await until(async () => (await btn(B)).includes('Anna bearbeitet')), await btn(B));
+  ok('B: Knopf ✏️, Hinweis in Fußzeile', (await B.textContent('#lock')) === '✏️' && (await B.textContent('#hint')).includes('Anna bearbeitet seit'));
+  await toNov(A); await toNov(B); await B.screenshot({ path: IMG + '/40-zentral-zusehen.png' });
   await B.keyboard.press('n');
-  ok('B: Neues Projekt → Anmeldefenster', await until(async () => (await B.textContent('dialog.ask[open] h2').catch(() => '')).includes('Anmelden')));
-  await B.screenshot({ path: IMG + '/32-zentral-anmelden.png' });
-  await pw(B, ['falsch'], 'Anmelden');
-  ok('B: falsches Passwort abgelehnt', await until(async () => (await B.textContent('dialog.ask[open] .err')).includes('Falsches')));
-  await pw(B, ['geheim1'], 'Anmelden');
-  ok('B: richtiges Passwort → angemeldet', await until(async () => (await B.textContent('#lock')) === '🔓'));
-  await B.keyboard.press('n'); await B.waitForSelector('#dlgP[open]'); await B.fill('#formP [name=name]', 'Nach Anmeldung'); await B.click('#formP [data-save]');
-  ok('B: Bearbeiten nach Anmeldung gespeichert', await until(async () => (await file(B)).projects.some(p => p.name === 'Nach Anmeldung')));
+  ok('B: Bearbeiten-Versuch → „Wird gerade bearbeitet“', await until(async () => (await B.textContent('#askTitle')).includes('Wird gerade bearbeitet')));
+  await B.screenshot({ path: IMG + '/41-zentral-belegt.png' });
+  await ask(B, 'Nur ansehen');
+  ok('B: bleibt Zuschauer', !(await editing(B)));
+  const before = JSON.stringify((await file(B)).projects);
+  let bb = await B.locator('.bar').filter({ hasText: 'Lagerhalle' }).boundingBox();
+  await B.mouse.move(bb.x + 300, bb.y + 20); await B.mouse.down(); await B.mouse.move(bb.x + 400, bb.y + 20, { steps: 4 }); await B.mouse.up(); await B.waitForTimeout(1200);
+  ok('B: Ziehen ändert nichts', JSON.stringify((await file(B)).projects) === before);
 
-  // 7) Schutz ausschalten nur mit Passwort (B)
-  await B.click('#settings'); await B.waitForSelector('#pwOff'); await B.click('#pwOff'); await pw(B, ['falsch'], 'Schutz ausschalten');
-  ok('Ausschalten mit falschem Passwort abgelehnt', await until(async () => (await B.textContent('dialog.ask[open] .err')).includes('Falsches')));
-  await B.click('dialog.ask[open] button:has-text("Abbrechen")'); await B.waitForTimeout(300);
-  ok('Schutz bleibt aktiv', (await file(B)).schutz?.aktiv === true);
-  await B.click('#pwChange'); await pw(B, ['geheim1', 'neues123', 'neues123'], 'Passwort ändern'); await B.waitForTimeout(800);
-  await B.click('#pwOff'); await pw(B, ['geheim1'], 'Schutz ausschalten');
-  ok('Altes Passwort gilt nach Änderung nicht mehr', await until(async () => (await B.textContent('dialog.ask[open] .err')).includes('Falsches')));
-  await pw(B, ['neues123'], 'Schutz ausschalten'); await B.waitForTimeout(500);
-  ok('Schutz mit richtigem Passwort ausgeschaltet', await until(async () => !(await file(B)).schutz));
-  await B.keyboard.press('Escape');
-  ok('A: nach Nachladen wieder frei bearbeitbar', await until(async () => !(await A.evaluate(() => LOKAL.needsLogin())) && (await A.textContent('#lock')) !== '🔑'));
+  // 3) Anna ändert → Ben sieht es automatisch
+  bb = await A.locator('.bar').filter({ hasText: 'Pumpstation' }).boundingBox();
+  await A.mouse.move(bb.x + 150, bb.y + 20); await A.mouse.down(); await A.mouse.move(bb.x + 200, bb.y + 20, { steps: 4 }); await A.mouse.move(bb.x + 246, bb.y + 20, { steps: 4 }); await A.mouse.up();
+  ok('B sieht die Änderung von A automatisch', await until(async () => (await B.evaluate(() => DB.projects.find(p => p.nr === 'P-2618').start)) === '2026-11-12'));
 
-  // 8) Beschädigte Datei → gesperrt, nichts wird überschrieben; nach Reparatur automatisch frei
-  await A.evaluate(async () => { const r = await navigator.storage.getDirectory(); const w = await (await r.getFileHandle('plantafel.json')).createWritable(); await w.write('{"projects":[ kaputt'); await w.close(); });
-  ok('Beschädigte Datei: Warnung/Sperre', await until(async () => (await btn(A)).includes('Gesperrt'), 10000));
-  await A.evaluate(() => saveItem('p', { ...DB.projects[0], note: 'darf nicht gespeichert werden' }, DB.projects[0])).catch(() => {});
-  await A.waitForTimeout(1500);
-  ok('Beschädigte Datei wurde nicht überschrieben', await A.evaluate(async () => { const r = await navigator.storage.getDirectory(); return (await (await (await r.getFileHandle('plantafel.json')).getFile()).text()) === '{"projects":[ kaputt'; }));
-  await A.screenshot({ path: IMG + '/33-zentral-gesperrt.png' });
+  // 4) Übergabe: Anna beendet (✅) → Ben kann bearbeiten
+  await A.click('#lock');
+  ok('A: nach ✅ nur noch Ansicht', await until(async () => !(await editing(A))));
+  ok('B: sieht „niemand bearbeitet“', await until(async () => (await btn(B)).includes('Ansicht')));
+  await B.click('#lock');
+  ok('B: bearbeitet nach Klick auf ✏️ ohne Rückfrage', await until(() => editing(B)));
+  await newProject(B, 'Projekt von Ben');
+  ok('A sieht das neue Projekt von B', await until(async () => (await A.locator('.lab').filter({ hasText: 'Projekt von Ben' }).count()) === 1));
+
+  // 5) Bewusste Übernahme: Anna übernimmt von Ben
+  await A.click('#lock'); await ask(A, 'Bearbeitung übernehmen');
+  ok('A: hat übernommen', await until(() => editing(A)));
+  ok('B: merkt die Übernahme und sieht nur noch zu', await until(async () => !(await editing(B)), 8000));
+
+  // 6) PC-Ausfall: Annas Fenster schließt ohne ✅ → nach kurzer Zeit kann Ben bearbeiten
+  await A.close({ runBeforeUnload: false });
+  await B.waitForTimeout(7000);                                  // Testmodus: Sperre verfällt nach 6 s ohne Lebenszeichen
+  await B.click('#lock');
+  ok('B: nach Ausfall von A ohne Rückfrage bearbeitbar', await until(() => editing(B)));
+
+  // 7) Passwortschutz (B aktiviert, beendet; C muss Passwort eingeben)
+  await B.click('#settings'); await B.waitForSelector('#pwOn'); await B.click('#pwOn');
+  await fill(B, ['geheim1', 'geheim1'], 'Schutz aktivieren'); await B.waitForTimeout(500);
+  ok('Schutz gespeichert (nur Prüfwert, kein Klartext)', await until(async () => { const d = await file(B); return d.schutz?.aktiv && !JSON.stringify(d).includes('geheim1'); }));
+  await B.keyboard.press('Escape'); await B.click('#lock');
+  ok('B: Bearbeitung beendet', await until(async () => !(await editing(B))));
+  const C = await page(); await C.goto(URL); await C.waitForSelector('.bar');
+  await C.click('#lock');
+  ok('C: ✏️ fragt nach Passwort', await until(async () => (await C.textContent('dialog.ask[open] h2')).includes('Passwort')));
+  await C.screenshot({ path: IMG + '/42-zentral-passwort.png' });
+  await fill(C, ['falsch'], 'Bearbeiten');
+  ok('C: falsches Passwort abgelehnt', await until(async () => (await C.textContent('dialog.ask[open] .err')).includes('Falsches')));
+  await fill(C, ['geheim1'], 'Bearbeiten');
+  ok('C: richtiges Passwort → bearbeitet', await until(() => editing(C)));
+  await C.click('#settings'); await C.waitForSelector('#pwOff'); await C.click('#pwOff'); await fill(C, ['falsch'], 'Schutz ausschalten');
+  ok('Ausschalten mit falschem Passwort abgelehnt', await until(async () => (await C.textContent('dialog.ask[open] .err')).includes('Falsches')));
+  await fill(C, ['geheim1'], 'Schutz ausschalten');
+  ok('Schutz mit Passwort ausgeschaltet', await until(async () => !(await file(C)).schutz));
+  await C.keyboard.press('Escape'); await C.click('#lock'); await until(async () => !(await editing(C)));
+
+  // 8) Daten von neuerer Version → Bearbeiten gesperrt
+  const d = await file(C); d.app = '9.0.0'; await writeFile(C, JSON.stringify(d, null, 2));
+  ok('Neuere Datenversion: Warnung', await until(async () => (await C.isVisible('#lokalWarn')) && (await C.textContent('#lokalWarn')).includes('9.0.0')));
+  await C.click('#lock'); await C.waitForTimeout(800);
+  ok('Neuere Datenversion: Bearbeiten gesperrt', !(await editing(C)));
+  d.app = await C.evaluate(() => VERSION); await writeFile(C, JSON.stringify(d, null, 2));
+  ok('Gleiche Version: Warnung verschwindet', await until(async () => !(await C.isVisible('#lokalWarn'))));
+
+  // 9) Beschädigte Datei → gesperrt, nichts wird überschrieben
+  await writeFile(C, '{"projects":[ kaputt');
+  ok('Beschädigte Datei: Sperre', await until(async () => (await btn(C)).includes('Gesperrt'), 12000));
+  await C.click('#lock'); await C.waitForTimeout(1000);
+  ok('Beschädigte Datei wurde nicht überschrieben', (await C.evaluate(async () => { const r = await navigator.storage.getDirectory(); return (await (await (await r.getFileHandle('plantafel.json')).getFile()).text()); })) === '{"projects":[ kaputt');
 
   console.log('\nSeitenfehler:', errs.length ? errs : 'keine');
   console.log(fehler ? `\n${fehler} FEHLER` : '\nAlle Prüfungen bestanden');

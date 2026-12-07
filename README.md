@@ -6,15 +6,24 @@ Zeitstrahl-Tafel im Dark Theme für einen großen Wandbildschirm: Projekte, Auß
 | Ordner | Inhalt |
 |---|---|
 | `quellcode/` | Programm: `server.js` (Node.js ohne Zusatzpakete), `public/` (Oberfläche: `index.html`, `style.css`, `app.js`, `lokal.js`), `windows/` (Installer, Wächter, Symbole), `raspi/` (Pi-Einrichtung, Vorschlag), `tools/build-lokal.js`, Start-/Stopp-Skripte, `einstellungen.txt`, `GEPLANT.md` |
-| `verteilung/` | **`Plantafel-Zentral/` + `.zip`** (empfohlen: eine HTML-Datei fürs zentrale Laufwerk + Anleitung), `Plantafel.zip` (Server-Variante), Anleitungen als PDF |
+| `verteilung/` | **`Plantafel-Zentral/` + `Plantafel-Zentral-v2.0.0.zip`** (empfohlen: `Plantafel.html`, `Plantafel.ico`, Anleitung), `Plantafel.zip` (Server-Variante) |
 | `anleitungen/` | PDFs; `quelle/` = HTML-Vorlagen + Bilder, aus denen die PDFs erzeugt werden |
 | `entwuerfe/` | Die drei ursprünglichen GUI-Entwürfe (A Zeitstrahl = umgesetzt, B Projektspalten, C Team-Plantafel) |
-| `tests/` | Playwright-Testskripte; `zentral-test.js` / `zentral-stress.js` für die zentrale Variante (Aufrufe im Dateikopf) |
+| `tests/` | Playwright-Testskripte; `zentral-test.js` für die zentrale Variante (Aufruf im Dateikopf) |
 | `screenshots/` | Bildschirmfotos der Entwicklung |
 
 ## Varianten
-- **Zentral, ohne Installation (empfohlen)** – `verteilung/Plantafel-Zentral/`: `Plantafel.html` liegt auf einem Netzlaufwerk, jeder öffnet sie per Verknüpfung (Edge/Chrome). Daten `plantafel.json` im selben Ordner. Automatisches Speichern, Zusammenführen bei gleichzeitigem Bearbeiten (inkl. Nachkontrolle gegen Überschreiben), Nachladen alle 5 s, 31 Tagessicherungen, optionaler **Passwortschutz** (ansehen jeder, ändern nur mit Passwort; Abschalten/Ändern nur mit Passwort; PBKDF2-Prüfwert, kein Klartext). Erzeugt mit `node quellcode/tools/build-lokal.js` aus `quellcode/public/` (`lokal.js` = Speicherschicht). Anleitung: `anleitungen/Anleitung-Plantafel.pdf`.
+- **Zentral, ohne Installation (empfohlen, aktuell Version 2.0.0)** – `verteilung/Plantafel-Zentral/`: `Plantafel.html` liegt auf einem Netzlaufwerk, jeder öffnet sie per Verknüpfung (Edge/Chrome, Symbol `Plantafel.ico`). Daten `plantafel.json` im selben Ordner. **Immer nur eine Person bearbeitet** (Sperrdatei `bearbeitung.json` mit Lebenszeichen; ✏️ beginnen / ✅ beenden, automatisch nach 15 Min. ohne Bedienung oder ~35 s nach PC-Ausfall; Übernahme mit Rückfrage), alle anderen sehen zu (Nachladen alle 5 s). Automatisches Speichern, 31 Tagessicherungen, optionaler **Passwortschutz** (PBKDF2-Prüfwert). Versionsprüfung: Daten einer neueren Version sperren das Bearbeiten mit älteren Kopien. Erzeugt mit `node quellcode/tools/build-lokal.js` aus `quellcode/public/` (`lokal.js` = Speicherschicht). Symbol-Quellen: `quellcode/icon/`.
 - **Mit Server** (`Plantafel.zip`, `INSTALLIEREN.bat`): Node.js-Server, live verbunden, Wächter. Nicht mehr weiterentwickelt, aber funktionsfähig.
+
+## Versionsnummer
+`VERSION` in `quellcode/public/app.js` bei jeder ausgelieferten Änderung erhöhen (Format Haupt.Neben.Korrektur), Eintrag unten und in `anleitungen/quelle/zentral.html` (Kapitel „Versionen“) ergänzen, Paket als `Plantafel-Zentral-vX.Y.Z.zip` bauen.
+
+| Version | Datum | Neu |
+|---|---|---|
+| 2.0.0 | 07.12.2026 | Immer nur eine Person bearbeitet, andere sehen zu · Symbol für Verknüpfungen · Versionsnummer + Versionsprüfung |
+| 1.5 | 07.12.2026 | Zentrale HTML-Variante ohne Installation, Passwortschutz, Zusammenführen |
+| 1.0–1.4 | Nov. 2026 | Server-Variante, Feiertage, Urlaube, Datensicherung, Installer/Wächter, Variante ohne Installation |
 
 ## Paket neu bauen (Kurzfassung)
 1. Zentrale Variante: `node quellcode/tools/build-lokal.js "<Ziel>/Plantafel.html"`, PDF aus `anleitungen/quelle/zentral.html` drucken.

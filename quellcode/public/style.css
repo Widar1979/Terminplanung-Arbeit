@@ -206,3 +206,9 @@ dialog.ask{width:min(620px,94vw)}
 .startopt{border:2px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;gap:14px;align-items:center}
 .startopt p{margin:2px 0;color:var(--mut);font-size:.92em}.startopt b{font-size:1.05em}
 .startopt .btn{flex:none}
+
+.ver{color:#64748b;font-size:.92em;padding-left:10px;border-left:1px solid var(--line)}
+.savebtn.view{background:#1b2336;border-color:var(--strong);font-weight:600}
+.savebtn.view .sdot{background:#38bdf8}
+.savebtn{max-width:220px;overflow:hidden;text-overflow:ellipsis}
+#lock.on{background:#14532d;border-color:#22c55e}

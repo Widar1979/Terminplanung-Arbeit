@@ -2,6 +2,8 @@
 /* =====================================================================
    Projekt-Plantafel – Oberfläche
    ===================================================================== */
+/* Versionsnummer – bei jeder ausgelieferten Änderung erhöhen (Verlauf: README.md) */
+const VERSION = '2.0.0', VERSION_DATUM = '07.12.2026';
 const LOCAL = !!window.PLANTAFEL_LOKAL;     // true = Variante ohne Server (eine HTML-Datei, lokales Speichern)
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -82,7 +84,7 @@ const prefs = Object.assign({ zoom: 'tag', wall: false, lockStart: false, idle: 
 const savePrefs = () => localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
 let locked = !!prefs.lockStart;
 // gesperrt = Sperre dieses Bildschirms ODER Passwortschutz aktiv und nicht angemeldet (zentrale Variante)
-const isLocked = () => locked || (LOCAL && LOKAL.needsLogin());
+const isLocked = () => LOCAL ? !LOKAL.editing() : locked;
 
 const STATUS = { 'läuft': '#22c55e', 'geplant': '#94a3b8', 'kritisch': '#ef4444', 'abgeschlossen': '#64748b' };
 const PALETTE = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#14b8a6', '#ef4444', '#eab308', '#06b6d4', '#84cc16', '#f97316', '#8b5cf6', '#64748b'];
@@ -367,13 +369,20 @@ function setZoom(z, atX) {
 }
 function updateButtons() {
   $$('#zoom .btn').forEach(b => b.classList.toggle('on', b.dataset.zoom === prefs.zoom));
-  const prot = LOCAL && LOKAL.protectionActive();
-  $('#lock').textContent = prot ? (LOKAL.needsLogin() ? '🔑' : '🔓') : (locked ? '🔒' : '🔓');
-  $('#lock').title = prot ? (LOKAL.needsLogin() ? 'Schreibgeschützt – mit Passwort anmelden (L)' : 'Angemeldet – zum Abmelden klicken (L)') : 'Bearbeitung sperren/entsperren (L)';
-  $('#lock').classList.toggle('locked', isLocked());
+  if (LOCAL) {
+    const ed = LOKAL.editing();
+    $('#lock').textContent = ed ? '✅' : '✏️';
+    $('#lock').title = ed ? 'Bearbeitung beenden – dann kann jemand anderes bearbeiten (L)' : 'Bearbeiten beginnen (L)' + (LOKAL.protectionActive() ? ' – mit Passwort' : '');
+    $('#lock').classList.toggle('on', ed); $('#lock').classList.remove('locked');
+    ['#newP', '#newS', '#newA'].forEach(id => { $(id).hidden = !ed; });          // Zuschauer legen nichts an
+  } else {
+    $('#lock').textContent = locked ? '🔒' : '🔓';
+    $('#lock').title = 'Bearbeitung sperren/entsperren (L)';
+    $('#lock').classList.toggle('locked', locked);
+  }
   document.body.classList.toggle('lock', isLocked());
   $('#wall').classList.toggle('on', prefs.wall);
-  $('#hint').textContent = (LOCAL && LOKAL.needsLogin()) ? '🔑 Schreibgeschützt: nur Ansicht · zum Bearbeiten 🔑 anklicken und Passwort eingeben'
+  $('#hint').textContent = LOCAL ? LOKAL.statusText() + (LOKAL.editing() ? ' · Ziehen = verschieben · Klick = bearbeiten · ✅ = fertig' : ' · zum Bearbeiten ✏️ anklicken')
     : locked
     ? '🔒 Gesperrt: nur Ansicht · entsperren mit 🔒 oder Taste L'
     : 'Ziehen = verschieben · Rand = Dauer · Klick = bearbeiten · Strg+Z = zurück';
@@ -690,7 +699,7 @@ function toast(msg, { undo = false, err = false } = {}) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), undo ? 7000 : 3500);
 }
 function guardLocked() {
-  if (LOCAL && LOKAL.needsLogin()) { LOKAL.login(); return true; }
+  if (LOCAL) { if (LOKAL.editing()) return false; LOKAL.requestEdit(); return true; }
   if (!locked) return false;
   toast('Bearbeitung gesperrt – mit 🔒 oder Taste L entsperren');
   return true;
@@ -860,7 +869,7 @@ $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dia
 
 /* ---------- Sperre & Wandmodus ---------- */
 function toggleLock() {
-  if (LOCAL && LOKAL.protectionActive()) { if (LOKAL.needsLogin()) LOKAL.login(); else LOKAL.logout(); return; }
+  if (LOCAL) { if (LOKAL.editing()) LOKAL.endEdit(); else LOKAL.requestEdit(); return; }
   locked = !locked; hideTip(); updateButtons(); render(); toast(locked ? '🔒 Bearbeitung gesperrt' : '🔓 Bearbeitung freigegeben'); }
 let wakeLock = null;
 async function keepAwake() {
@@ -967,6 +976,9 @@ const isField = el => el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName
 document.addEventListener('contextmenu', e => { if (!isField(e.target)) e.preventDefault(); });
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && !isField(e.target)) e.preventDefault(); }, true);
 
+$('#ver').textContent = 'Version ' + VERSION;
+$('#ver').title = 'Projekt-Plantafel Version ' + VERSION + ' vom ' + VERSION_DATUM;
+$('#helpVer').textContent = 'Projekt-Plantafel · Version ' + VERSION + ' vom ' + VERSION_DATUM + (LOCAL ? ' · zentrale Variante' : ' · Server-Variante');
 updateButtons();
 if (prefs.wall) keepAwake();
 if (LOCAL) LOKAL.start(); else connect();

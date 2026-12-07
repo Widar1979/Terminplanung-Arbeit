@@ -1,10 +1,14 @@
-PROJEKT-PLANTAFEL (zentrale Variante)
-=====================================
+PROJEKT-PLANTAFEL  Version 2.0.0 (07.12.2026)
+=============================================
 
 1. Ordner auf dem zentralen Laufwerk anlegen, z. B. X:\Plantafel
-2. Plantafel.html hineinkopieren und mit Edge oder Chrome oeffnen
-3. Ordner auswaehlen, "Dateien bearbeiten zulassen", leer beginnen
+2. Plantafel.html und Plantafel.ico hineinkopieren
+3. Plantafel.html mit Edge oder Chrome oeffnen, Ordner auswaehlen,
+   "Dateien bearbeiten zulassen", leer beginnen
 4. Mitarbeiter legen sich eine Verknuepfung auf Plantafel.html an
+   (Symbol: Eigenschaften > Anderes Symbol > Plantafel.ico)
 
-Keine Installation, keine .bat-Dateien. Die Daten (plantafel.json) entstehen
-im selben Ordner. Alles Weitere: Anleitung-Plantafel.pdf
+Es bearbeitet immer nur eine Person (Stift-Knopf oben rechts), alle
+anderen sehen zu. Keine Installation, keine .bat-Dateien.
+Update: neue Plantafel.html ueber die alte kopieren - Daten bleiben.
+Alles Weitere: Anleitung-Plantafel.pdf

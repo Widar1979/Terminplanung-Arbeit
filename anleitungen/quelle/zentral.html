@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"><title>Projekt-Plantafel – zentrale Variante</title></head><body>
 <h1>Projekt-Plantafel</h1>
-<p class="sub">Zentrale Variante ohne Installation – Einrichtung und Bedienung</p>
+<p class="sub">Zentrale Variante ohne Installation – Einrichtung und Bedienung · Version 2.0.0</p>
 
 <p>Die Plantafel besteht aus <b>einer einzigen Datei</b> <code>Plantafel.html</code>. Sie liegt auf einem zentralen Laufwerk (Server/Netzlaufwerk). Jeder, der eine Verknüpfung darauf anlegt, kann sie im Browser öffnen. Die Daten (<code>plantafel.json</code>) liegen im selben Ordner – <b>alle arbeiten mit denselben Daten</b>. Es wird nichts installiert, es gibt keine .bat-Dateien und keinen Server-Dienst.</p>
 
 <ol class="toc">
-<li>Voraussetzungen</li><li>Einrichtung (einmalig)</li><li>Verknüpfung für Mitarbeiter</li><li>Erstes Öffnen an jedem PC</li><li>Gemeinsam arbeiten</li><li>Passwortschutz</li><li>Sicherungen &amp; Wiederherstellen</li><li>Wandbildschirm</li><li>Wichtig: Grenzen &amp; Sicherheit</li><li>Fehlerbehebung</li><li>Bedienung kurz</li>
+<li>Voraussetzungen</li><li>Einrichtung (einmalig)</li><li>Verknüpfung für Mitarbeiter</li><li>Erstes Öffnen an jedem PC</li><li>Bearbeiten – immer nur eine Person</li><li>Passwortschutz</li><li>Sicherungen &amp; Wiederherstellen</li><li>Wandbildschirm</li><li>Wichtig: Grenzen &amp; Sicherheit</li><li>Fehlerbehebung</li><li>Bedienung kurz</li><li>Versionen</li>
 </ol>
 
 <h2>1. Voraussetzungen</h2>
@@ -22,6 +22,7 @@
 <li>Die Tafel fragt: <b>„Leer beginnen“</b> (für den echten Einsatz) oder „Mit Beispieldaten“ (zum Ausprobieren). Danach liegt im Ordner die Datei <code>plantafel.json</code>.</li>
 <li>⚙ <b>Einstellungen</b>: Servicetechniker und Mitarbeiter eintragen.</li>
 <li>Optional: <b>Passwortschutz aktivieren</b> (Kapitel 6).</li>
+<li>Zusätzlich die Datei <b><code>Plantafel.ico</code></b> (Symbol für die Verknüpfungen) in den Ordner kopieren.</li>
 <li>Den Pfad (z.&nbsp;B. <code>X:\Plantafel\Plantafel.html</code>) an die Mitarbeiter weitergeben.</li>
 </ol>
 <figure><img src="img/34-zentral-einrichten.png" style="max-width:62%"><figcaption>Beim ersten Öffnen zeigt die Tafel, welcher Ordner gewählt werden muss</figcaption></figure>
@@ -31,7 +32,9 @@
 <li>Im Explorer den Ordner <code>X:\Plantafel</code> öffnen.</li>
 <li>Rechtsklick auf <code>Plantafel.html</code> → <b>„Senden an“ → „Desktop (Verknüpfung erstellen)“</b><br>(Windows 11: zuerst „Weitere Optionen anzeigen“).</li>
 <li>Die Verknüpfung auf dem Desktop ggf. in „Plantafel“ umbenennen.</li>
+<li><b>Eigenes Symbol:</b> Rechtsklick auf die Verknüpfung → <b>Eigenschaften</b> → <b>„Anderes Symbol …“</b> → <b>Durchsuchen</b> → <code>X:\Plantafel\Plantafel.ico</code> → OK → OK.</li>
 </ol>
+<figure><img src="img/icon-vorschau.png" style="max-width:62%"><figcaption>Symbol der Plantafel in verschiedenen Größen (bis 16 Pixel gut erkennbar)</figcaption></figure>
 <div class="box">Ist auf dem PC ein anderer Standard-Browser eingestellt (z.&nbsp;B. Firefox), die Verknüpfung so anlegen: Rechtsklick auf den Desktop → Neu → Verknüpfung → als Ziel eintragen:<pre>"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" "X:\Plantafel\Plantafel.html"</pre></div>
 
 <h2>4. Erstes Öffnen an jedem PC</h2>
@@ -40,31 +43,34 @@
 <li><b>Bei jedem weiteren Start</b> fragt der Browser aus Sicherheitsgründen erneut → im Fenster „Plantafel öffnen“ auf <b>„Öffnen“</b> klicken und erlauben. Bietet der Browser <b>„Bei jedem Besuch zulassen“</b> an, diese Möglichkeit wählen – dann entfällt die Frage.</li>
 </ul>
 
-<h2>5. Gemeinsam arbeiten</h2>
-<figure><img src="img/zentral-kopf.png" style="max-width:85%"><figcaption>Oben rechts: Speicherzustand (hier „Gespeichert“) und Schutz-Knopf (🔑 = schreibgeschützt)</figcaption></figure>
+<h2>5. Bearbeiten – immer nur eine Person</h2>
+<p>Damit sich niemand gegenseitig etwas überschreibt, kann <b>immer nur eine Person gleichzeitig bearbeiten</b>. Alle anderen <b>sehen zu</b> – Änderungen erscheinen bei ihnen nach wenigen Sekunden automatisch.</p>
+<figure><img src="img/zentral-kopf.png" style="max-width:80%"><figcaption>Beim Zusehen: oben rechts steht, wer gerade bearbeitet; ✏️ = Bearbeiten beginnen</figcaption></figure>
+<figure><img src="img/zentral-kopf-bearbeiten.png" style="max-width:80%"><figcaption>Beim Bearbeiten: „Gespeichert“, ✅ = Bearbeitung beenden, Knöpfe zum Anlegen</figcaption></figure>
 <ul>
-<li><b>Gespeichert wird automatisch</b> – unmittelbar nach jeder Änderung. Anzeige oben rechts: <b>„Gespeichert“</b> (grün) · „Speichert …“ (orange) · <b>„Nicht gespeichert!“ / „Laufwerk fehlt“</b> (rot, die Tafel versucht es automatisch weiter).</li>
-<li><b>Änderungen anderer</b> erscheinen nach spätestens <b>5 Sekunden</b> automatisch.</li>
-<li>Arbeiten mehrere gleichzeitig, werden die Änderungen <b>pro Eintrag zusammengeführt</b> – es geht nichts verloren. Ändern zwei Personen <b>denselben</b> Eintrag gleichzeitig, gilt die zuletzt gespeicherte Version; die Tafel zeigt dann einen Hinweis.</li>
-<li>Ist das Laufwerk kurz weg, merkt sich der Browser die Änderungen und speichert sie, sobald es wieder erreichbar ist – auch nach einem Neustart des PCs (die Tafel fragt dann nach).</li>
+<li><b>Bearbeiten beginnen:</b> oben rechts auf <b>✏️</b> klicken (oder Taste <kbd>L</kbd>). Beim ersten Mal fragt die Tafel nach Ihrem <b>Namen</b> – er wird den anderen angezeigt. Bei aktivem Passwortschutz wird das Passwort abgefragt.</li>
+<li><b>Bearbeiten beenden:</b> auf <b>✅</b> klicken. Danach kann jemand anderes bearbeiten. Die Bearbeitung endet auch <b>automatisch nach 15 Minuten</b> ohne Bedienung oder wenn der PC des Bearbeitenden ausfällt/geschlossen wird (nach ca. 35 Sekunden).</li>
+<li><b>Gespeichert wird automatisch</b> nach jeder Änderung: „Gespeichert“ (grün) · „Speichert …“ (orange) · <b>„Nicht gespeichert!“ / „Laufwerk fehlt“</b> (rot – die Tafel versucht es automatisch weiter).</li>
+<li>Will jemand bearbeiten, während eine andere Person bearbeitet, erscheint ein Hinweis. <b>„Bearbeitung übernehmen“</b> nur wählen, wenn die Person nicht mehr am Platz ist – ihre bisherigen Änderungen bleiben erhalten, sie sieht danach nur noch zu.</li>
+<li>Ist das Laufwerk kurz weg, merkt sich der Browser die Änderungen und speichert sie, sobald es wieder erreichbar ist.</li>
 </ul>
+<figure><img src="img/zentral-belegt.png" style="max-width:62%"><figcaption>Hinweis, wenn gerade jemand anderes bearbeitet</figcaption></figure>
 
 <h2 class="pb">6. Passwortschutz</h2>
-<p>Ohne Schutz kann jeder, der die Tafel öffnet, ändern. Mit Schutz gilt: <b>Ansehen kann jeder – ändern nur mit Passwort.</b></p>
+<p>Ohne Schutz kann jeder, der die Tafel öffnet, mit ✏️ das Bearbeiten beginnen. Mit Schutz gilt: <b>Ansehen kann jeder – bearbeiten nur mit Passwort.</b></p>
 <h3>Aktivieren (verantwortliche Person)</h3>
 <ol>
-<li>⚙ <b>Einstellungen</b> → <b>„Passwortschutz aktivieren …“</b>.</li>
+<li>⚙ <b>Einstellungen</b> → <b>„Passwortschutz aktivieren …“</b> (wer gerade nicht bearbeitet, beginnt dabei automatisch mit dem Bearbeiten).</li>
 <li>Passwort zweimal eingeben (mindestens 6 Zeichen) → <b>„Schutz aktivieren“</b>.</li>
 <li>Das Passwort an die Personen weitergeben, die bearbeiten dürfen.</li>
 </ol>
 <figure><img src="img/zentral-einst-schutz.png" style="max-width:78%"><figcaption>Einstellungen: Passwortschutz und Sicherungen</figcaption></figure>
 <h3>Bearbeiten mit Passwort</h3>
 <ul>
-<li>Bei aktivem Schutz zeigt der Knopf oben rechts <b>🔑</b>. Darauf klicken (oder Taste <kbd>L</kbd>, oder einfach „＋ Projekt“ usw.) → Passwort eingeben → <b>„Anmelden“</b>.</li>
-<li>Angemeldet zeigt der Knopf <b>🔓</b>. Klick darauf = <b>abmelden</b>. Nach <b>15 Minuten</b> ohne Bedienung meldet die Tafel automatisch ab.</li>
+<li>Auf <b>✏️</b> klicken → Passwort eingeben → <b>„Bearbeiten“</b>. Beenden wie immer mit <b>✅</b>.</li>
 <li>Nach einem falschen Passwort wartet die Tafel jedes Mal etwas länger (Schutz gegen Durchprobieren).</li>
 </ul>
-<figure><img src="img/zentral-anmelden.png" style="max-width:55%"></figure>
+<figure><img src="img/zentral-passwort.png" style="max-width:52%"></figure>
 <h3>Passwort ändern oder Schutz ausschalten</h3>
 <ul>
 <li>⚙ Einstellungen → <b>„Passwort ändern …“</b> (bisheriges + neues Passwort) bzw. <b>„Schutz ausschalten …“</b>.</li>
@@ -86,7 +92,7 @@
 <li>Verknüpfung für Vollbild ohne Browserleiste (Rechtsklick Desktop → Neu → Verknüpfung), Ziel:
 <pre>"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --kiosk "X:\Plantafel\Plantafel.html" --edge-kiosk-type=fullscreen</pre>
 Beenden mit <kbd>Alt</kbd>+<kbd>F4</kbd>. Für den Autostart die Verknüpfung in den Ordner <code>shell:startup</code> legen (<kbd>Windows</kbd>+<kbd>R</kbd>).</li>
-<li>Bei aktivem Passwortschutz ist die Wand automatisch <b>nur Anzeige</b>; geändert wird an den Arbeitsplätzen. Änderungen erscheinen nach ≤ 5 Sekunden.</li>
+<li>Die Wand ist automatisch <b>nur Anzeige</b> (Zuschauer); geändert wird an den Arbeitsplätzen. Änderungen erscheinen nach wenigen Sekunden. Oben rechts steht, wer gerade bearbeitet.</li>
 <li>Nach dem Start einmal <b>„Öffnen“</b> antippen/anklicken (Ordnerzugriff), sofern der Browser nicht „Bei jedem Besuch zulassen“ anbietet. Taste <kbd>F</kbd> = Wandmodus mit großer Schrift.</li>
 </ul>
 
@@ -106,7 +112,9 @@ Beenden mit <kbd>Alt</kbd>+<kbd>F4</kbd>. Für den Autostart die Verknüpfung in
 <tr><td>Jeder sieht andere Daten</td><td>Beim ersten Öffnen wurde ein falscher Ordner gewählt: ⚙ Einstellungen → „Anderen Ordner wählen …“ → den Ordner mit <code>Plantafel.html</code> wählen.</td></tr>
 <tr><td>„Laufwerk fehlt“ / „Nicht gespeichert!“</td><td>Netzwerk/Laufwerk prüfen. Die Tafel speichert automatisch nach, sobald es wieder erreichbar ist. Bei fehlenden Schreibrechten: Rechte prüfen lassen.</td></tr>
 <tr><td>Bei jedem Start Frage nach Ordnerzugriff</td><td>Normal (Sicherheitsfunktion des Browsers). Wenn angeboten: „Bei jedem Besuch zulassen“.</td></tr>
-<tr><td>Ich kann nichts ändern</td><td>Schutz aktiv (🔑) → anmelden. Oder die Sperre 🔒 dieses Bildschirms ist an → Taste <kbd>L</kbd>.</td></tr>
+<tr><td>Ich kann nichts ändern</td><td>Zuerst oben rechts ✏️ klicken (ggf. Passwort). Bearbeitet gerade jemand anderes, steht dessen Name oben rechts.</td></tr>
+<tr><td>Jemand hat vergessen, ✅ zu klicken</td><td>Die Bearbeitung endet automatisch nach 15 Minuten ohne Bedienung. Sofort: ✏️ → „Bearbeitung übernehmen“.</td></tr>
+<tr><td>Warnung „älter als die Daten“</td><td>Eine veraltete Kopie von <code>Plantafel.html</code> wird benutzt (z.&nbsp;B. lokal gespeichert). Die Datei vom Laufwerk verwenden.</td></tr>
 <tr><td>Rote Warnung „Datei nicht lesbar“</td><td>⚙ Einstellungen → letzte Sicherung wiederherstellen.</td></tr>
 </table>
 
@@ -120,8 +128,16 @@ Beenden mit <kbd>Alt</kbd>+<kbd>F4</kbd>. Für den Autostart die Verknüpfung in
 <tr><td>Tage / Wochen / Monate</td><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></td></tr>
 <tr><td>Heute · vor/zurück</td><td><kbd>H</kbd> · <kbd>←</kbd> <kbd>→</kbd></td></tr>
 <tr><td>Rückgängig</td><td><kbd>Strg</kbd>+<kbd>Z</kbd> oder „↶ Rückgängig“</td></tr>
-<tr><td>Anmelden / Abmelden (Passwortschutz)</td><td>🔑 / 🔓 oder <kbd>L</kbd></td></tr>
+<tr><td>Bearbeiten beginnen / beenden</td><td>✏️ / ✅ oder <kbd>L</kbd></td></tr>
 <tr><td>Wandmodus</td><td><kbd>F</kbd></td></tr>
 </table>
-<p class="foot">Projekt-Plantafel · zentrale Variante (Plantafel.html)</p>
+<h2>12. Versionen</h2>
+<p>Die Versionsnummer steht unten rechts in der Tafel und in der Hilfe (?). Für ein Update die neue <code>Plantafel.html</code> einfach über die alte im Ordner kopieren – die Daten bleiben erhalten. Öffnet jemand eine veraltete Kopie, warnt die Tafel und sperrt das Bearbeiten.</p>
+<table>
+<tr><th style="width:18%">Version</th><th>Neu</th></tr>
+<tr><td>2.0.0</td><td>Immer nur eine Person bearbeitet, alle anderen sehen zu (✏️/✅) · Symbol für Verknüpfungen · Versionsnummer und Versionsprüfung</td></tr>
+<tr><td>1.5</td><td>Zentrale HTML-Variante ohne Installation, Passwortschutz</td></tr>
+<tr><td>1.0 – 1.4</td><td>Server-Variante, Feiertage, Urlaube, Datensicherung, Variante ohne Installation</td></tr>
+</table>
+<p class="foot">Projekt-Plantafel · zentrale Variante (Plantafel.html) · Version 2.0.0</p>
 </body></html>
